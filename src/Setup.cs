@@ -107,6 +107,7 @@ namespace Iconzinho
             foreach (string key in App.VerbKeys) SetVerb(classic, key, App.MenuText, "--queue");
             SetVerb(classic, App.LibraryVerbKey, App.LibraryText, "--queue-lib");
             SetVerb(classic, App.AddVerbKey, App.AddText, "--queue-add");
+            SetVerb(classic, App.ReplaceVerbKey, App.ReplaceText, "--replace", "Single");
 
             // É esta chave que faz o programa aparecer em Configurações > Aplicativos instalados.
             using (RegistryKey k = Registry.CurrentUser.CreateSubKey(App.UninstallKey))
@@ -126,7 +127,8 @@ namespace Iconzinho
             SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero); // SHCNE_ASSOCCHANGED
         }
 
-        static void SetVerb(bool on, string key, string text, string command)
+        /// <summary>select: "Player" aceita vários arquivos (sem isso o item some acima de 15); "Single", um só.</summary>
+        static void SetVerb(bool on, string key, string text, string command, string select = "Player")
         {
             if (!on)
             {
@@ -137,7 +139,7 @@ namespace Iconzinho
             {
                 k.SetValue("MUIVerb", text);
                 k.SetValue("Icon", "\"" + App.ExePath + "\"");
-                k.SetValue("MultiSelectModel", "Player"); // sem isso o item some acima de 15 arquivos
+                k.SetValue("MultiSelectModel", select);
                 using (RegistryKey c = k.CreateSubKey("command"))
                     c.SetValue("", "\"" + App.ExePath + "\" " + command + " \"%1\"");
             }
@@ -205,7 +207,7 @@ namespace Iconzinho
             // só aparecem na segunda tela
             tipsTitle.Bounds = new Rectangle(24, 222, 412, 22);
             tipsTitle.Font = new Font("Segoe UI Semibold", 9.75f);
-            tips.Bounds = new Rectangle(24, 246, 412, 252);
+            tips.Bounds = new Rectangle(24, 246, 412, 264);
             tipsTitle.Visible = tips.Visible = false;
 
             Panel bar = new Panel { Bounds = new Rectangle(0, 368, 460, 50), BackColor = Color.FromArgb(243, 243, 243), Dock = DockStyle.Bottom };
@@ -327,12 +329,12 @@ namespace Iconzinho
                     "•  logo-32.png, logo-16.png… also works, and adding logo.svg fills in the missing sizes.\n\n" +
                     "•  Images with different names become one icon each.\n\n" +
                     "•  Non-square images are fitted and centered, never stretched.\n\n" +
-                    "•  Select several .ico files to create an icon library (.dll) for the \"Change Icon\" window, or add them to one you already have.",
+                    "•  Select several .ico files to create an icon library (.dll) for the \"Change Icon\" window. You can also add to or replace icons in one you already have.",
                     "•  Uma arte por tamanho: selecione 512.png, 256.png, 48.png, 16.png… juntos e saia com um único ícone, com a sua arte em cada tamanho. O número deve ser o tamanho real da imagem.\n\n" +
                     "•  logo-32.png, logo-16.png… também funciona, e um logo.svg junto completa os tamanhos que faltarem.\n\n" +
                     "•  Imagens com nomes diferentes viram um ícone cada.\n\n" +
                     "•  Imagem não quadrada é encaixada e centralizada, sem esticar.\n\n" +
-                    "•  Selecione vários .ico para criar uma biblioteca de ícones (.dll) para a janela \"Alterar Ícone\", ou adicione a uma que já existe.");
+                    "•  Selecione vários .ico para criar uma biblioteca de ícones (.dll) para a janela \"Alterar Ícone\". Também dá para adicionar ou substituir ícones numa que já existe.");
                 ok.Text = App.T("Close", "Fechar");
             }
         }

@@ -20,6 +20,7 @@ namespace Iconzinho
             quiet = args.Remove("--quiet");
             try
             {
+                Application.EnableVisualStyles();
                 if (args.Count == 0)
                 {
                     Info(App.T("Select one or more images, right-click and choose \"" + App.MenuText + "\".\n\nOn Windows 11 it is under \"Show more options\" (or Shift + right-click).",
@@ -32,10 +33,12 @@ namespace Iconzinho
                     case "--queue": return RunQueued(args[1], App.QueueDir, MakeIcons); // menu clássico
                     case "--queue-lib": return RunQueued(args[1], Path.Combine(App.QueueDir, "lib"), MakeLibrary);
                     case "--queue-add": return RunQueued(args[1], Path.Combine(App.QueueDir, "add"), ChooseAndAdd);
+                    case "--replace": return ChooseAndReplace(args.Skip(1).ToList()); // menu clássico
                     case "--add-package": return MenuPackage.AddFromElevated(args[1], args[2]);
                     case "--stdin": return MakeIcons(ReadStdin()); // menu novo do Windows 11
                     case "--stdin-lib": return MakeLibrary(ReadStdin());
                     case "--stdin-add": return ChooseAndAdd(ReadStdin());
+                    case "--stdin-replace": return ChooseAndReplace(ReadStdin());
                     case "--add": return AddToLibrary(Path.GetFullPath(args[1]), args.Skip(2).ToList());
                     default: return args.All(IsIco) ? MakeLibrary(args) : MakeIcons(args); // arquivos arrastados
                 }
@@ -155,7 +158,8 @@ namespace Iconzinho
             return Run(App.T("The library was not created:", "A biblioteca não foi criada:") + "\n\n", job => Converter.CreateLibrary(paths, job, null));
         }
 
-        static int ChooseAndAdd(List<string> paths)
+        /// <summary>A biblioteca escolhida, ou null se cancelou.</summary>
+        static string ChooseLibrary(List<string> paths)
         {
             // A janela dona fica por cima: aberto pelo Explorer, o diálogo poderia nascer atrás dele.
             using (Form owner = new Form { TopMost = true, ShowInTaskbar = false, Opacity = 0, FormBorderStyle = FormBorderStyle.None, StartPosition = FormStartPosition.CenterScreen })
@@ -166,7 +170,37 @@ namespace Iconzinho
                 d.InitialDirectory = Path.GetDirectoryName(Path.GetFullPath(paths[0]));
                 owner.Show();
                 owner.Activate();
-                return d.ShowDialog(owner) == DialogResult.OK ? AddToLibrary(d.FileName, paths) : 0;
+                return d.ShowDialog(owner) == DialogResult.OK ? d.FileName : null;
+            }
+        }
+
+        static int ChooseAndAdd(List<string> paths)
+        {
+            string dll = ChooseLibrary(paths);
+            return dll == null ? 0 : AddToLibrary(dll, paths);
+        }
+
+        static int ChooseAndReplace(List<string> paths)
+        {
+            if (paths.Count != 1) return Fail(App.T("Select only one .ico to replace an icon.", "Selecione só um .ico para substituir um ícone."));
+            string ico = Path.GetFullPath(paths[0]), dll = ChooseLibrary(paths);
+            if (dll == null) return 0;
+
+            byte[] icon;
+            try { icon = IconLibrary.Normalize(File.ReadAllBytes(ico)); }
+            catch (Exception ex) { return Fail(Path.GetFileName(ico) + ": " + ex.Message); }
+            List<byte[]> icons = IconLibrary.Read(File.ReadAllBytes(dll));
+            if (icons == null)
+                return Fail(Path.GetFileName(dll) + ": " + App.T("not created by " + App.Name, "não foi criada pelo " + App.Name));
+
+            using (ReplaceForm f = new ReplaceForm(Path.GetFileName(dll), icons, icon))
+            {
+                if (f.ShowDialog() != DialogResult.OK) return 0;
+                return Run(App.T("The library was not changed:", "A biblioteca não foi alterada:") + "\n\n", job =>
+                {
+                    string result = Converter.ReplaceInLibrary(dll, f.Index, ico, job);
+                    if (result != null) Info(result);
+                });
             }
         }
 

@@ -33,18 +33,20 @@ struct Action
 {
     const CLSID& clsid;
     const wchar_t *en, *pt, *option; // option nula = grupo, que abre o submenu g_children
+    bool single;                     // só aparece com um arquivo selecionado
 };
 
 // Imagens têm um comando só; os .ico têm um grupo. Com dois comandos soltos no manifesto, o Windows
 // cria o grupo por conta própria e mostra nele um ícone de folha em branco.
 static const Action g_actions[] = {
-    { CLSID_Menu, L"Create icon (.ico)", L"Criar ícone (.ico)", L"--stdin" },
-    { CLSID_Group, APP_NAME, APP_NAME, nullptr },
+    { CLSID_Menu, L"Create icon (.ico)", L"Criar ícone (.ico)", L"--stdin", false },
+    { CLSID_Group, APP_NAME, APP_NAME, nullptr, false },
 };
 
 static const Action g_children[] = {
-    { GUID_NULL, L"Create icon library (.dll)", L"Criar biblioteca de ícones (.dll)", L"--stdin-lib" },
-    { GUID_NULL, L"Add to icon library...", L"Adicionar à biblioteca de ícones...", L"--stdin-add" },
+    { GUID_NULL, L"Create icon library (.dll)", L"Criar biblioteca de ícones (.dll)", L"--stdin-lib", false },
+    { GUID_NULL, L"Add to icon library...", L"Adicionar à biblioteca de ícones...", L"--stdin-add", false },
+    { GUID_NULL, L"Replace in icon library...", L"Substituir na biblioteca de ícones...", L"--stdin-replace", true },
 };
 static const ULONG CHILDREN = ARRAYSIZE(g_children);
 
@@ -152,7 +154,13 @@ public:
     IFACEMETHODIMP GetIcon(IShellItemArray*, LPWSTR* out) { return SHStrDupW((ExePath() + L",0").c_str(), out); }
     IFACEMETHODIMP GetToolTip(IShellItemArray*, LPWSTR* out) { *out = nullptr; return E_NOTIMPL; }
     IFACEMETHODIMP GetCanonicalName(GUID* out) { *out = action.clsid; return S_OK; }
-    IFACEMETHODIMP GetState(IShellItemArray*, BOOL, EXPCMDSTATE* out) { *out = ECS_ENABLED; return S_OK; }
+    IFACEMETHODIMP GetState(IShellItemArray* items, BOOL, EXPCMDSTATE* out)
+    {
+        DWORD n = 1;
+        if (action.single && items) items->GetCount(&n);
+        *out = action.single && n != 1 ? ECS_HIDDEN : ECS_ENABLED;
+        return S_OK;
+    }
     IFACEMETHODIMP GetFlags(EXPCMDFLAGS* out) { *out = action.option ? ECF_DEFAULT : ECF_HASSUBCOMMANDS; return S_OK; }
     IFACEMETHODIMP EnumSubCommands(IEnumExplorerCommand** out)
     {

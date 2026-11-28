@@ -255,6 +255,35 @@ namespace Iconzinho
             catch (Exception ex) { job.Error(dll, ex.Message); return null; }
         }
 
+        /// <summary>
+        /// Troca só o ícone daquela posição (a partir de 0); os outros ficam onde estão. Devolve o
+        /// resumo, ou null se deu erro.
+        /// </summary>
+        public static string ReplaceInLibrary(string dll, int index, string path, Job job)
+        {
+            List<byte[]> icos = ReadIcos(new List<string> { path }, job);
+            if (icos == null) return null;
+            try
+            {
+                List<byte[]> all = IconLibrary.Read(File.ReadAllBytes(dll));
+                if (all == null) throw NotOurs(dll);
+                if (index < 0 || index >= all.Count)
+                    throw new ArgumentOutOfRangeException(null, App.T("there is no icon " + index + "; the numbers go from 0 to " + (all.Count - 1),
+                                                                      "não existe o ícone " + index + "; os números vão de 0 a " + (all.Count - 1)));
+                if (all[index].SequenceEqual(icos[0]))
+                    return App.T("Icon " + index + " is already this one.", "O ícone " + index + " já é esse.");
+                all[index] = icos[0];
+                if (!job.DryRun)
+                {
+                    ReplaceFile(dll, IconLibrary.Build(all));
+                    SHChangeNotify(0x00002000, 0x0005, dll, IntPtr.Zero); // SHCNE_UPDATEITEM, SHCNF_PATHW
+                    SHChangeNotify(0x08000000, 0, null, IntPtr.Zero);     // SHCNE_ASSOCCHANGED: renova o cache de ícones
+                }
+                return App.T("Icon " + index + " replaced.", "Ícone " + index + " substituído.");
+            }
+            catch (Exception ex) { job.Error(dll, ex.Message); return null; }
+        }
+
         static Exception NotOurs(string dll)
         {
             return new InvalidDataException(App.T("not created by " + App.Name + ", so it was not changed", "não foi criada pelo " + App.Name + ", então não foi alterada"));

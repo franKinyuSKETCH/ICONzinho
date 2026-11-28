@@ -38,6 +38,7 @@ namespace Iconzinho
                     case "create": Parse(args, "-r", "-o", "--ext", "--skip", "--overwrite", "-n", "-q"); return Create();
                     case "library": Parse(args, "-r", "-o", "--per-folder", "--skip", "--overwrite", "-n", "-q"); return Library();
                     case "add": Parse(args, "-r", "-n", "-q"); return Add();
+                    case "replace": Parse(args, "-n", "-q"); return Replace();
                     case "list": Parse(args); return List();
                     default: throw new UsageException(App.T("unknown command: ", "comando desconhecido: ") + args[0]);
                 }
@@ -105,6 +106,18 @@ namespace Iconzinho
             if (errors > 0) return Failed;
             if (files.Count == 0) { Nothing(); return Ok; }
             string result = Converter.AddToLibrary(dll, files, job);
+            if (result != null && !quiet) Console.WriteLine((job.DryRun ? DryNote : "") + result);
+            return errors == 0 ? Ok : Failed;
+        }
+
+        static int Replace()
+        {
+            int index;
+            if (inputs.Count != 3 || !int.TryParse(inputs[1], out index))
+                throw new UsageException(App.T("usage: iconz replace LIBRARY.dll NUMBER ICON.ico (counting starts at 0)", "uso: iconz replace BIBLIOTECA.dll NÚMERO ÍCONE.ico (a contagem começa em 0)"));
+            foreach (string f in new[] { inputs[0], inputs[2] }) if (!File.Exists(f)) Error(f, NotFound);
+            if (errors > 0) return Failed;
+            string result = Converter.ReplaceInLibrary(Path.GetFullPath(inputs[0]), index, Path.GetFullPath(inputs[2]), job);
             if (result != null && !quiet) Console.WriteLine((job.DryRun ? DryNote : "") + result);
             return errors == 0 ? Ok : Failed;
         }
@@ -295,6 +308,7 @@ namespace Iconzinho
   iconz create  FILES|FOLDERS...           images to .ico
   iconz library FILES|FOLDERS...           .ico files to an icon library (.dll)
   iconz add     LIBRARY.dll FILES|FOLDERS  adds .ico files to the end of a library
+  iconz replace LIBRARY.dll NUMBER ICON    replaces the icon in that position (counting from 0)
   iconz list    LIBRARY.dll                shows the position and sizes of each icon
 
 Options
@@ -315,12 +329,14 @@ Examples
   iconz create ""D:\Projects"" -r --skip
   iconz create *.svg -o icons
   iconz library icons -o my-icons.dll
-  iconz add my-icons.dll new\*.ico",
+  iconz add my-icons.dll new\*.ico
+  iconz replace my-icons.dll 12 new.ico",
 @"iconz - " + App.Name + " " + App.Version + @" na linha de comando
 
   iconz create  ARQUIVOS|PASTAS...              imagens para .ico
   iconz library ARQUIVOS|PASTAS...              .ico para uma biblioteca de ícones (.dll)
   iconz add     BIBLIOTECA.dll ARQUIVOS|PASTAS  adiciona .ico ao fim de uma biblioteca
+  iconz replace BIBLIOTECA.dll NÚMERO ÍCONE     troca o ícone daquela posição (contando do 0)
   iconz list    BIBLIOTECA.dll                  mostra a posição e os tamanhos de cada ícone
 
 Opções
@@ -341,7 +357,8 @@ Exemplos
   iconz create ""D:\Projetos"" -r --skip
   iconz create *.svg -o icones
   iconz library icones -o meus-icones.dll
-  iconz add meus-icones.dll novos\*.ico");
+  iconz add meus-icones.dll novos\*.ico
+  iconz replace meus-icones.dll 12 novo.ico");
         }
     }
 }

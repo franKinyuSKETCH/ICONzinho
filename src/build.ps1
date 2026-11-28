@@ -21,7 +21,7 @@ if ($Test) { $common += '/define:TEST' }
 $engine = @("$s\Converter.cs", "$s\Loader.cs", "$s\Resampler.cs", "$s\IconLibrary.cs")
 
 # 1. programa e comando de terminal
-& $csc @common "/out:$OutDir\ICONzinho.exe" /r:PresentationCore.dll /r:WindowsBase.dll /r:System.Xaml.dll "$s\Program.cs" @engine @shared
+& $csc @common "/out:$OutDir\ICONzinho.exe" /r:PresentationCore.dll /r:WindowsBase.dll /r:System.Xaml.dll "$s\Program.cs" "$s\ReplaceForm.cs" @engine @shared
 Check 'ICONzinho.exe'
 & $csc @common /target:exe "/out:$OutDir\iconz.exe" /r:PresentationCore.dll /r:WindowsBase.dll /r:System.Xaml.dll "$s\Cli.cs" "$s\Common.cs" "$s\AssemblyInfo.cs" @engine
 Check 'iconz.exe'

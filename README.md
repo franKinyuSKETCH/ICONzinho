@@ -79,8 +79,10 @@ Select several `.ico` files, right-click and choose **Create icon library (.dll)
 - Icons are copied byte by byte, with all their sizes.
 - The DLL holds only resources, no code.
 - To add icons later, select them and choose **Add to icon library...**. Windows points to an icon by its position in the DLL, so the existing ones stay where they are, the new ones go to the end and repeated ones are skipped. Creating the library again instead sorts everything by name, which can change the icons of existing shortcuts.
-- Only libraries created by ICONzinho can be extended. Other DLLs are never changed.
-- If the DLL is in use, a copy of the old one may stay next to it with the `.old` extension, until the next time you add icons.
+- To replace an icon, select one `.ico`, choose **Replace in icon library...**, pick the DLL and type the number. Counting starts at 0. Only that position changes, so the shortcuts that use it get the new icon.
+- The DLL does not store file names: adding an `.ico` with the same name does not replace anything.
+- Only libraries created by ICONzinho can be changed. Other DLLs are never touched.
+- If the DLL is in use, a copy of the old one may stay next to it with the `.old` extension, until the next time you add or replace icons.
 - If any file is not a valid `.ico`, nothing is created and the message says which one.
 
 ### Command line
@@ -92,6 +94,7 @@ The installer can enable the `iconz` command in the terminal (it adds the progra
 | `iconz create FILES\|FOLDERS...` | Images to `.ico` |
 | `iconz library FILES\|FOLDERS...` | `.ico` files to an icon library (`.dll`) |
 | `iconz add LIBRARY.dll FILES\|FOLDERS...` | Adds `.ico` files to the end of a library |
+| `iconz replace LIBRARY.dll NUMBER ICON.ico` | Replaces the icon in that position, counting from 0 |
 | `iconz list LIBRARY.dll` | Position and sizes of each icon |
 
 | Option | Where | What it does |
@@ -102,8 +105,8 @@ The installer can enable the `iconz` command in the terminal (it adds the progra
 | `--per-folder` | library | One `.dll` in each folder |
 | `--skip` | create, library | Keeps files that already exist |
 | `--overwrite` | create, library | Replaces files that already exist |
-| `-n`, `--dry-run` | create, library, add | Shows what would be done, without writing |
-| `-q`, `--quiet` | create, library, add | Shows only errors |
+| `-n`, `--dry-run` | create, library, add, replace | Shows what would be done, without writing |
+| `-q`, `--quiet` | create, library, add, replace | Shows only errors |
 
 ```
 iconz create "D:\Projects" -r -n          check first, without writing
@@ -111,6 +114,7 @@ iconz create "D:\Projects" -r --skip      one icon per set, in each folder
 iconz create *.svg -o icons
 iconz library icons -o my-icons.dll
 iconz add my-icons.dll new\*.ico
+iconz replace my-icons.dll 12 new.ico
 ```
 
 Without `--skip` or `--overwrite`, an existing name becomes `name (2)`. Exit code: 0 all good, 1 something failed, 2 wrong command.
@@ -145,6 +149,7 @@ This creates `ICONzinho.exe`, `iconz.exe` and `ICONzinho-Setup.exe` in the `dist
 | File | Contents |
 |---|---|
 | `Program.cs` | Right-click program: entry point and Explorer queue |
+| `ReplaceForm.cs` | Window that asks which icon to replace |
 | `Cli.cs` | `iconz` command |
 | `Converter.cs` | Grouping, `.ico` writing and library actions |
 | `Uninstaller.cs` | Removal |
@@ -244,8 +249,10 @@ Selecione vários `.ico`, clique com o botão direito e escolha **Criar bibliote
 - Os ícones são copiados byte a byte, com todos os tamanhos.
 - A DLL só tem recursos, sem código.
 - Para acrescentar ícones depois, selecione-os e escolha **Adicionar à biblioteca de ícones...**. O Windows aponta para um ícone pela posição na DLL, então os que já estavam ficam onde estão, os novos vão para o fim e os repetidos são pulados. Já criar a biblioteca de novo põe tudo em ordem de nome, o que pode trocar os ícones dos atalhos existentes.
-- Só dá para acrescentar a bibliotecas criadas pelo ICONzinho. Outras DLLs nunca são alteradas.
-- Se a DLL estiver em uso, pode ficar ao lado uma cópia da antiga, com a extensão `.old`, até a próxima vez que você acrescentar ícones.
+- Para substituir um ícone, selecione um `.ico`, escolha **Substituir na biblioteca de ícones...**, aponte a DLL e digite o número. A contagem começa em 0. Só aquela posição muda, então os atalhos que a usam passam a mostrar o ícone novo.
+- A DLL não guarda nomes de arquivo: adicionar um `.ico` de mesmo nome não substitui nada.
+- Só dá para alterar bibliotecas criadas pelo ICONzinho. Outras DLLs nunca são tocadas.
+- Se a DLL estiver em uso, pode ficar ao lado uma cópia da antiga, com a extensão `.old`, até a próxima vez que você acrescentar ou substituir ícones.
 - Se algum arquivo não for um `.ico` válido, nada é criado e a mensagem diz qual é.
 
 ### Linha de comando
@@ -257,6 +264,7 @@ O instalador pode ativar o comando `iconz` no terminal (ele põe a pasta do prog
 | `iconz create ARQUIVOS\|PASTAS...` | Imagens para `.ico` |
 | `iconz library ARQUIVOS\|PASTAS...` | `.ico` para uma biblioteca de ícones (`.dll`) |
 | `iconz add BIBLIOTECA.dll ARQUIVOS\|PASTAS...` | Adiciona `.ico` ao fim de uma biblioteca |
+| `iconz replace BIBLIOTECA.dll NÚMERO ÍCONE.ico` | Troca o ícone daquela posição, contando do 0 |
 | `iconz list BIBLIOTECA.dll` | Posição e tamanhos de cada ícone |
 
 | Opção | Onde | O que faz |
@@ -267,8 +275,8 @@ O instalador pode ativar o comando `iconz` no terminal (ele põe a pasta do prog
 | `--per-folder` | library | Uma `.dll` em cada pasta |
 | `--skip` | create, library | Mantém os arquivos que já existem |
 | `--overwrite` | create, library | Substitui os arquivos que já existem |
-| `-n`, `--dry-run` | create, library, add | Mostra o que seria feito, sem gravar |
-| `-q`, `--quiet` | create, library, add | Mostra só os erros |
+| `-n`, `--dry-run` | create, library, add, replace | Mostra o que seria feito, sem gravar |
+| `-q`, `--quiet` | create, library, add, replace | Mostra só os erros |
 
 ```
 iconz create "D:\Projetos" -r -n          confere antes, sem gravar
@@ -276,6 +284,7 @@ iconz create "D:\Projetos" -r --skip      um ícone por conjunto, em cada pasta
 iconz create *.svg -o icones
 iconz library icones -o meus-icones.dll
 iconz add meus-icones.dll novos\*.ico
+iconz replace meus-icones.dll 12 novo.ico
 ```
 
 Sem `--skip` nem `--overwrite`, um nome que já existe vira `nome (2)`. Código de saída: 0 tudo certo, 1 algo falhou, 2 comando errado.
@@ -310,6 +319,7 @@ Gera `ICONzinho.exe`, `iconz.exe` e `ICONzinho-Setup.exe` na pasta `dist`.
 | Arquivo | Conteúdo |
 |---|---|
 | `Program.cs` | Programa do clique direito: entrada e fila do Explorer |
+| `ReplaceForm.cs` | Janela que pergunta qual ícone substituir |
 | `Cli.cs` | Comando `iconz` |
 | `Converter.cs` | Agrupamento, gravação do `.ico` e ações da biblioteca |
 | `Uninstaller.cs` | Remoção |
