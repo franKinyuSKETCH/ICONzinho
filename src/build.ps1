@@ -18,7 +18,7 @@ $common = @('/nologo', '/codepage:65001', '/target:winexe', '/optimize+', '/nowa
 $shared = @("$s\Common.cs", "$s\AssemblyInfo.cs", "$s\Uninstaller.cs", "$s\MenuPackage.cs", "$s\UserPath.cs")
 if ($Test) { $common += '/define:TEST' }
 
-$engine = @("$s\Converter.cs", "$s\Loader.cs", "$s\Resampler.cs", "$s\IconLibrary.cs")
+$engine = @("$s\Converter.cs", "$s\Loader.cs", "$s\Resampler.cs", "$s\IconLibrary.cs", "$s\Icns.cs")
 
 # 1. programa e comando de terminal
 & $csc @common "/out:$OutDir\ICONzinho.exe" /r:PresentationCore.dll /r:WindowsBase.dll /r:System.Xaml.dll "$s\Program.cs" "$s\ReplaceForm.cs" @engine @shared
@@ -37,7 +37,7 @@ Check 'IconzinhoMenu.dll'
 # 3. pacote MSIX, com a versao propria dele (MenuVersion)
 $version = [regex]::Match([IO.File]::ReadAllText("$s\Common.cs"), 'MenuVersion = "([\d.]+)"').Groups[1].Value
 $xml = [IO.File]::ReadAllText("$s\menu\AppxManifest.xml").Replace('{VERSION}', "$version.0")
-if ($Test) { $xml = $xml.Replace('frankinyuSKETCH.ICONzinho', 'frankinyuSKETCH.ICONzinhoTest').Replace('5d2e8f60a71c', '5d2e8f60a71d').Replace('5d2e8f60a72c', '5d2e8f60a72d').Replace('<DisplayName>ICONzinho<', '<DisplayName>ICONzinhoTest<').Replace('Id="ICONzinho', 'Id="ICONzinhoTest') }
+if ($Test) { $xml = $xml.Replace('frankinyuSKETCH.ICONzinho', 'frankinyuSKETCH.ICONzinhoTest').Replace('5d2e8f60a71c', '5d2e8f60a71d').Replace('5d2e8f60a72c', '5d2e8f60a72d').Replace('5d2e8f60a74c', '5d2e8f60a74d').Replace('<DisplayName>ICONzinho<', '<DisplayName>ICONzinhoTest<').Replace('Id="ICONzinho', 'Id="ICONzinhoTest') }
 [IO.File]::WriteAllText("$obj\AppxManifest.xml", $xml)
 & $csc /nologo /codepage:65001 "/out:$obj\pack.exe" "$s\menu\Pack.cs"
 Check 'pack.exe'

@@ -71,7 +71,7 @@ namespace Iconzinho
             List<Source> sources = new List<Source>();
             foreach (string p in paths.Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase))
             {
-                try { sources.Add(Loader.Probe(p)); }
+                try { sources.AddRange(Loader.Probe(p)); }
                 catch (Exception ex) { job.Error(p, Message(ex)); }
             }
 
@@ -79,7 +79,7 @@ namespace Iconzinho
             {
                 try
                 {
-                    string name = icon.Count == 1 && icon[0].BaseName == "" ? icon[0].FileName : icon[0].BaseName;
+                    string name = icon.Count == 1 && icon[0].Name == "" ? icon[0].FileName : icon[0].Name;
                     if (name == "") name = FolderName(icon[0].Dir);
                     string dest = job.Destination(icon[0].Dir, name, ".ico");
                     if (dest == null) continue;
@@ -134,6 +134,7 @@ namespace Iconzinho
 
         static byte[] BuildIco(List<Source> sources)
         {
+            if (sources.All(s => s.Embedded != null)) return Ico(FramesFromIcns(sources));
             Source master = sources.OrderByDescending(s => s.Size).First();
             SortedDictionary<int, FloatImage> frames = new SortedDictionary<int, FloatImage>();
             foreach (Source s in sources) if (s.Size <= MaxFrame) frames[s.Size] = s.Image; // intocados
@@ -143,6 +144,11 @@ namespace Iconzinho
                     // claro nas bordas; no SVG a cobertura exata fica suave sem alterar as cores.
                     frames[size] = Resampler.Resize(master.Image, size, master.Vector ? Kernel.Box : Kernel.Lanczos3);
 
+            return Ico(frames);
+        }
+
+        static byte[] Ico(SortedDictionary<int, FloatImage> frames)
+        {
             List<KeyValuePair<int, byte[]>> blobs = frames.OrderByDescending(f => f.Key)
                 .Select(f => new KeyValuePair<int, byte[]>(f.Key, f.Key >= MaxFrame ? PngFrame(f.Value) : BmpFrame(f.Value))).ToList();
 
@@ -165,6 +171,26 @@ namespace Iconzinho
             }
         }
 
+        /// <summary>
+        /// Num .icns já recortado, cada tamanho sai da menor imagem que ainda seja do tamanho dele ou
+        /// maior, aproveitando os desenhos pequenos do arquivo. Vai até o maior tamanho do arquivo
+        /// original: se o recorte deixou a maior imagem um pouco menor (128 virou 118), ela é ampliada
+        /// esse pouco, em vez de o ícone perder o tamanho.
+        /// </summary>
+        static SortedDictionary<int, FloatImage> FramesFromIcns(List<Source> sources)
+        {
+            List<FloatImage> images = sources.Select(s => s.Image).OrderBy(i => i.W).ToList();
+            int limit = sources.Max(s => s.Size);
+            SortedDictionary<int, FloatImage> frames = new SortedDictionary<int, FloatImage>();
+            foreach (int size in StandardSizes)
+            {
+                if (size > limit) break;
+                FloatImage from = images.FirstOrDefault(i => i.W >= size) ?? images.Last();
+                frames[size] = from.W == size ? from : Resampler.Resize(from, size, Kernel.Lanczos3);
+            }
+            if (frames.Count == 0) frames[images.Last().W] = images.Last(); // tudo menor que 16
+            return frames;
+        }
         static byte[] PngFrame(FloatImage im)
         {
             using (Bitmap b = new Bitmap(im.W, im.H, PixelFormat.Format32bppArgb))
@@ -300,13 +326,26 @@ namespace Iconzinho
             return files;
         }
 
+        /// <summary>O .ico do arquivo; um .icns é convertido na hora, como em "Criar ícone".</summary>
+        public static byte[] IcoBytes(string path)
+        {
+            if (!path.EndsWith(".icns", StringComparison.OrdinalIgnoreCase)) return File.ReadAllBytes(path);
+            List<Source> sources = Loader.Probe(path).ToList();
+            try
+            {
+                foreach (Source s in sources) Loader.Decode(s);
+                return BuildIco(sources);
+            }
+            finally { foreach (Source s in sources) s.Image = null; }
+        }
+
         /// <summary>null se algum não servir.</summary>
         static List<byte[]> ReadIcos(List<string> files, Job job)
         {
             List<byte[]> icos = new List<byte[]>();
             foreach (string f in files)
             {
-                try { icos.Add(IconLibrary.Normalize(File.ReadAllBytes(f))); }
+                try { icos.Add(IconLibrary.Normalize(IcoBytes(f))); }
                 catch (Exception ex) { job.Error(f, ex.Message); }
             }
             return icos.Count == files.Count && icos.Count > 0 ? icos : null;

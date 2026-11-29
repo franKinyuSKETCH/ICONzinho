@@ -68,6 +68,34 @@ namespace Iconzinho
             return o;
         }
 
+        /// <summary>
+        /// Quadrado em volta do que é opaco (alfa de 50% ou mais), ou null se a margem for pequena. Os
+        /// ícones do macOS deixam uns 10% de cada lado para a sombra; no Windows o desenho vai até a borda.
+        /// </summary>
+        public FloatImage TrimMargin()
+        {
+            int x0 = W, x1 = -1, y0 = H, y1 = -1;
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                    if (D[(y * W + x) * 4 + 3] >= 0.5f)
+                    {
+                        if (x < x0) x0 = x; if (x > x1) x1 = x;
+                        if (y < y0) y0 = y; if (y > y1) y1 = y;
+                    }
+            if (x1 < 0) return null;
+            int side = Math.Max(x1 - x0, y1 - y0) + 1;
+            if (side >= W * 0.92) return null;
+            int ox = (x0 + x1 + 1 - side) / 2, oy = (y0 + y1 + 1 - side) / 2; // centraliza o lado menor
+            FloatImage o = new FloatImage(side, side);
+            for (int y = 0; y < side; y++)
+                for (int x = 0; x < side; x++)
+                {
+                    int sx = ox + x, sy = oy + y;
+                    if (sx >= 0 && sy >= 0 && sx < W && sy < H) Array.Copy(D, (sy * W + sx) * 4, o.D, (y * side + x) * 4, 4);
+                }
+            return o;
+        }
+
         /// <summary>Centraliza numa tela quadrada transparente.</summary>
         public FloatImage PadToSquare()
         {

@@ -12,7 +12,7 @@ Select one or more images, right-click, choose **Create icon (.ico)**. The icon 
 
 ### What it does
 
-- Reads **PNG, JPG/JPEG, WebP, SVG, BMP and GIF**.
+- Reads **PNG, JPG/JPEG, WebP, SVG, BMP, GIF and Mac icons (ICNS)**.
 - Generates every size Windows asks for: 16, 20, 24, 32, 40, 48, 64, 96, 128 and 256.
 - Scales down smoothly, without jagged edges.
 - Keeps transparency.
@@ -92,7 +92,7 @@ The installer can enable the `iconz` command in the terminal (it adds the progra
 | Command | What it does |
 |---|---|
 | `iconz create FILES\|FOLDERS...` | Images to `.ico` |
-| `iconz library FILES\|FOLDERS...` | `.ico` files to an icon library (`.dll`) |
+| `iconz library FILES\|FOLDERS...` | `.ico` and `.icns` files to an icon library (`.dll`) |
 | `iconz add LIBRARY.dll FILES\|FOLDERS...` | Adds `.ico` files to the end of a library |
 | `iconz replace LIBRARY.dll NUMBER ICON.ico` | Replaces the icon in that position, counting from 0 |
 | `iconz list LIBRARY.dll` | Position and sizes of each icon |
@@ -103,6 +103,7 @@ The installer can enable the `iconz` command in the terminal (it adds the progra
 | `-o`, `--out PATH` | create, library | Folder for the icons, or the `.dll` to write |
 | `--ext png,svg` | create | Only these formats |
 | `--per-folder` | library | One `.dll` in each folder |
+| `--keep-margin` | all | Keeps the transparent margin of macOS icons (`.icns`) |
 | `--skip` | create, library | Keeps files that already exist |
 | `--overwrite` | create, library | Replaces files that already exist |
 | `-n`, `--dry-run` | create, library, add, replace | Shows what would be done, without writing |
@@ -129,6 +130,7 @@ Without `--skip` or `--overwrite`, an existing name becomes `name (2)`. Exit cod
 | SVG | CSS, text and filters supported. Needs Microsoft Edge or Google Chrome, and takes about 2 seconds. Scripts are not executed |
 | BMP | 32-bit BMP keeps its transparency |
 | GIF | Transparency supported. Animated: first frame |
+| ICNS | Mac icons. macOS icons leave a transparent margin of about 10% on each side; it is trimmed so the drawing fills the icon, as on Windows (`--keep-margin` keeps it). Reads PNG and the older Mac formats (compressed RGB with mask, ARGB, 256 colors, black and white). Images in JPEG 2000, used by some older files, are skipped because Windows cannot read them. A `.icns` can also go straight into an icon library |
 
 ### How it scales
 
@@ -154,6 +156,7 @@ This creates `ICONzinho.exe`, `iconz.exe` and `ICONzinho-Setup.exe` in the `dist
 | `Converter.cs` | Grouping, `.ico` writing and library actions |
 | `Uninstaller.cs` | Removal |
 | `Loader.cs` | Reading of each format |
+| `Icns.cs` | Reading of Mac icons (`.icns`) |
 | `Resampler.cs` | Scaling |
 | `IconLibrary.cs` | Icon library (`.dll`) reading and writing |
 | `Common.cs` | Names, paths and language |
@@ -182,7 +185,7 @@ Selecione uma ou mais imagens, clique com o botão direito e escolha **Criar íc
 
 ### O que faz
 
-- Lê **PNG, JPG/JPEG, WebP, SVG, BMP e GIF**.
+- Lê **PNG, JPG/JPEG, WebP, SVG, BMP, GIF e ícones do Mac (ICNS)**.
 - Gera todos os tamanhos que o Windows pede: 16, 20, 24, 32, 40, 48, 64, 96, 128 e 256.
 - Reduz com suavidade, sem serrilhado.
 - Mantém a transparência.
@@ -262,7 +265,7 @@ O instalador pode ativar o comando `iconz` no terminal (ele põe a pasta do prog
 | Comando | O que faz |
 |---|---|
 | `iconz create ARQUIVOS\|PASTAS...` | Imagens para `.ico` |
-| `iconz library ARQUIVOS\|PASTAS...` | `.ico` para uma biblioteca de ícones (`.dll`) |
+| `iconz library ARQUIVOS\|PASTAS...` | `.ico` e `.icns` para uma biblioteca de ícones (`.dll`) |
 | `iconz add BIBLIOTECA.dll ARQUIVOS\|PASTAS...` | Adiciona `.ico` ao fim de uma biblioteca |
 | `iconz replace BIBLIOTECA.dll NÚMERO ÍCONE.ico` | Troca o ícone daquela posição, contando do 0 |
 | `iconz list BIBLIOTECA.dll` | Posição e tamanhos de cada ícone |
@@ -273,6 +276,7 @@ O instalador pode ativar o comando `iconz` no terminal (ele põe a pasta do prog
 | `-o`, `--out CAMINHO` | create, library | Pasta dos ícones, ou a `.dll` a gravar |
 | `--ext png,svg` | create | Só estes formatos |
 | `--per-folder` | library | Uma `.dll` em cada pasta |
+| `--keep-margin` | todos | Mantém a margem transparente dos ícones do macOS (`.icns`) |
 | `--skip` | create, library | Mantém os arquivos que já existem |
 | `--overwrite` | create, library | Substitui os arquivos que já existem |
 | `-n`, `--dry-run` | create, library, add, replace | Mostra o que seria feito, sem gravar |
@@ -299,6 +303,7 @@ Sem `--skip` nem `--overwrite`, um nome que já existe vira `nome (2)`. Código 
 | SVG | Aceita CSS, texto e filtros. Precisa do Microsoft Edge ou do Google Chrome e leva cerca de 2 segundos. Scripts não são executados |
 | BMP | O BMP de 32 bits mantém a transparência |
 | GIF | Aceita transparência. Animado: primeiro quadro |
+| ICNS | Ícones do Mac. Os ícones do macOS deixam uma margem transparente de uns 10% de cada lado; ela é recortada para o desenho ocupar o ícone, como no Windows (`--keep-margin` mantém). Lê PNG e os formatos antigos do Mac (RGB compactado com máscara, ARGB, 256 cores, preto e branco). Imagens em JPEG 2000, usadas por alguns arquivos antigos, são puladas porque o Windows não as lê. Um `.icns` também pode entrar direto numa biblioteca de ícones |
 
 ### Como reduz
 
@@ -324,6 +329,7 @@ Gera `ICONzinho.exe`, `iconz.exe` e `ICONzinho-Setup.exe` na pasta `dist`.
 | `Converter.cs` | Agrupamento, gravação do `.ico` e ações da biblioteca |
 | `Uninstaller.cs` | Remoção |
 | `Loader.cs` | Leitura de cada formato |
+| `Icns.cs` | Leitura de ícones do Mac (`.icns`) |
 | `Resampler.cs` | Redimensionamento |
 | `IconLibrary.cs` | Leitura e gravação da biblioteca (`.dll`) |
 | `Common.cs` | Nomes, caminhos e idioma |

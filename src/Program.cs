@@ -182,12 +182,12 @@ namespace Iconzinho
 
         static int ChooseAndReplace(List<string> paths)
         {
-            if (paths.Count != 1) return Fail(App.T("Select only one .ico to replace an icon.", "Selecione só um .ico para substituir um ícone."));
+            if (paths.Count != 1) return Fail(App.T("Select only one icon to replace.", "Selecione só um ícone para substituir."));
             string ico = Path.GetFullPath(paths[0]), dll = ChooseLibrary(paths);
             if (dll == null) return 0;
 
             byte[] icon;
-            try { icon = IconLibrary.Normalize(File.ReadAllBytes(ico)); }
+            try { icon = IconLibrary.Normalize(Converter.IcoBytes(ico)); }
             catch (Exception ex) { return Fail(Path.GetFileName(ico) + ": " + ex.Message); }
             List<byte[]> icons = IconLibrary.Read(File.ReadAllBytes(dll));
             if (icons == null)

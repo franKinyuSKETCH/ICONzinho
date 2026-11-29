@@ -22,9 +22,11 @@
 #ifdef TEST
 static const CLSID CLSID_Menu = { 0x7c1f9b52, 0x3e0d, 0x4a86, { 0x9b, 0x41, 0x5d, 0x2e, 0x8f, 0x60, 0xa7, 0x1d } };
 static const CLSID CLSID_Group = { 0x7c1f9b52, 0x3e0d, 0x4a86, { 0x9b, 0x41, 0x5d, 0x2e, 0x8f, 0x60, 0xa7, 0x2d } };
+static const CLSID CLSID_IcnsGroup = { 0x7c1f9b52, 0x3e0d, 0x4a86, { 0x9b, 0x41, 0x5d, 0x2e, 0x8f, 0x60, 0xa7, 0x4d } };
 #else
 static const CLSID CLSID_Menu = { 0x7c1f9b52, 0x3e0d, 0x4a86, { 0x9b, 0x41, 0x5d, 0x2e, 0x8f, 0x60, 0xa7, 0x1c } };
 static const CLSID CLSID_Group = { 0x7c1f9b52, 0x3e0d, 0x4a86, { 0x9b, 0x41, 0x5d, 0x2e, 0x8f, 0x60, 0xa7, 0x2c } };
+static const CLSID CLSID_IcnsGroup = { 0x7c1f9b52, 0x3e0d, 0x4a86, { 0x9b, 0x41, 0x5d, 0x2e, 0x8f, 0x60, 0xa7, 0x4c } };
 #endif
 
 static long g_refs = 0;
@@ -32,23 +34,29 @@ static long g_refs = 0;
 struct Action
 {
     const CLSID& clsid;
-    const wchar_t *en, *pt, *option; // option nula = grupo, que abre o submenu g_children
+    const wchar_t *en, *pt, *option; // option nula = grupo, que abre o submenu "sub"
     bool single;                     // só aparece com um arquivo selecionado
+    const Action* sub;
+    ULONG subCount;
 };
 
-// Imagens têm um comando só; os .ico têm um grupo. Com dois comandos soltos no manifesto, o Windows
-// cria o grupo por conta própria e mostra nele um ícone de folha em branco.
+#define CREATE_ICON L"Create icon (.ico)", L"Criar ícone (.ico)", L"--stdin", false, nullptr, 0
+#define LIBRARY_ITEMS \
+    { GUID_NULL, L"Create icon library (.dll)", L"Criar biblioteca de ícones (.dll)", L"--stdin-lib", false, nullptr, 0 }, \
+    { GUID_NULL, L"Add to icon library...", L"Adicionar à biblioteca de ícones...", L"--stdin-add", false, nullptr, 0 }, \
+    { GUID_NULL, L"Replace in icon library...", L"Substituir na biblioteca de ícones...", L"--stdin-replace", true, nullptr, 0 }
+
+static const Action g_icoItems[] = { LIBRARY_ITEMS };
+static const Action g_icnsItems[] = { { GUID_NULL, CREATE_ICON }, LIBRARY_ITEMS };
+
+// Imagens têm um comando só; .ico e .icns têm um grupo cada. Com dois comandos soltos no manifesto,
+// o Windows cria o grupo por conta própria e mostra nele um ícone de folha em branco.
 static const Action g_actions[] = {
-    { CLSID_Menu, L"Create icon (.ico)", L"Criar ícone (.ico)", L"--stdin", false },
-    { CLSID_Group, APP_NAME, APP_NAME, nullptr, false },
+    { CLSID_Menu, CREATE_ICON },
+    { CLSID_Group, APP_NAME, APP_NAME, nullptr, false, g_icoItems, ARRAYSIZE(g_icoItems) },
+    { CLSID_IcnsGroup, APP_NAME, APP_NAME, nullptr, false, g_icnsItems, ARRAYSIZE(g_icnsItems) },
 };
-
-static const Action g_children[] = {
-    { GUID_NULL, L"Create icon library (.dll)", L"Criar biblioteca de ícones (.dll)", L"--stdin-lib", false },
-    { GUID_NULL, L"Add to icon library...", L"Adicionar à biblioteca de ícones...", L"--stdin-add", false },
-    { GUID_NULL, L"Replace in icon library...", L"Substituir na biblioteca de ícones...", L"--stdin-replace", true },
-};
-static const ULONG CHILDREN = ARRAYSIZE(g_children);
+static const int ACTIONS = ARRAYSIZE(g_actions);
 
 static std::wstring ExePath()
 {
@@ -129,7 +137,7 @@ static HRESULT Launch(const std::string& paths, const wchar_t* option)
     return hr;
 }
 
-static HRESULT CreateChildren(IEnumExplorerCommand** out);
+static HRESULT CreateChildren(const Action& group, IEnumExplorerCommand** out);
 
 class Command : public IExplorerCommand
 {
@@ -165,7 +173,7 @@ public:
     IFACEMETHODIMP EnumSubCommands(IEnumExplorerCommand** out)
     {
         *out = nullptr;
-        return action.option ? E_NOTIMPL : CreateChildren(out);
+        return action.option ? E_NOTIMPL : CreateChildren(action, out);
     }
 
     IFACEMETHODIMP Invoke(IShellItemArray* items, IBindCtx*)
@@ -198,11 +206,12 @@ public:
 class Children : public IEnumExplorerCommand
 {
     long refs = 1;
+    const Action& group;
     ULONG next;
     ~Children() { InterlockedDecrement(&g_refs); }
 
 public:
-    explicit Children(ULONG n) : next(n) { InterlockedIncrement(&g_refs); }
+    Children(const Action& g, ULONG n) : group(g), next(n) { InterlockedIncrement(&g_refs); }
 
     IFACEMETHODIMP QueryInterface(REFIID iid, void** out)
     {
@@ -217,19 +226,19 @@ public:
     IFACEMETHODIMP Next(ULONG count, IExplorerCommand** out, ULONG* fetched)
     {
         ULONG n = 0;
-        for (; n < count && next < CHILDREN; n++, next++)
-            if (!(out[n] = new (std::nothrow) Command(g_children[next]))) break;
+        for (; n < count && next < group.subCount; n++, next++)
+            if (!(out[n] = new (std::nothrow) Command(group.sub[next]))) break;
         if (fetched) *fetched = n;
         return n == count ? S_OK : S_FALSE;
     }
-    IFACEMETHODIMP Skip(ULONG count) { next += count; return next <= CHILDREN ? S_OK : S_FALSE; }
+    IFACEMETHODIMP Skip(ULONG count) { next += count; return next <= group.subCount ? S_OK : S_FALSE; }
     IFACEMETHODIMP Reset() { next = 0; return S_OK; }
-    IFACEMETHODIMP Clone(IEnumExplorerCommand** out) { *out = new (std::nothrow) Children(next); return *out ? S_OK : E_OUTOFMEMORY; }
+    IFACEMETHODIMP Clone(IEnumExplorerCommand** out) { *out = new (std::nothrow) Children(group, next); return *out ? S_OK : E_OUTOFMEMORY; }
 };
 
-static HRESULT CreateChildren(IEnumExplorerCommand** out)
+static HRESULT CreateChildren(const Action& group, IEnumExplorerCommand** out)
 {
-    *out = new (std::nothrow) Children(0);
+    *out = new (std::nothrow) Children(group, 0);
     return *out ? S_OK : E_OUTOFMEMORY;
 }
 
@@ -261,11 +270,11 @@ public:
     IFACEMETHODIMP LockServer(BOOL lock) { lock ? InterlockedIncrement(&g_refs) : InterlockedDecrement(&g_refs); return S_OK; }
 };
 
-static Factory g_factories[] = { Factory(g_actions[0]), Factory(g_actions[1]) };
+static Factory g_factories[] = { Factory(g_actions[0]), Factory(g_actions[1]), Factory(g_actions[2]) };
 
 extern "C" __declspec(dllexport) HRESULT STDAPICALLTYPE DllGetClassObject(REFCLSID clsid, REFIID iid, void** out)
 {
-    for (int i = 0; i < 2; i++)
+    for (int i = 0; i < ACTIONS; i++)
         if (clsid == g_actions[i].clsid) return g_factories[i].QueryInterface(iid, out);
     *out = nullptr;
     return CLASS_E_CLASSNOTAVAILABLE;

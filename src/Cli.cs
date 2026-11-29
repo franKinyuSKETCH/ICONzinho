@@ -35,10 +35,10 @@ namespace Iconzinho
                 {
                     case "help": case "-h": case "--help": case "/?": Console.WriteLine(Help()); return Ok;
                     case "version": case "-v": case "--version": Console.WriteLine(App.Name + " " + App.Version); return Ok;
-                    case "create": Parse(args, "-r", "-o", "--ext", "--skip", "--overwrite", "-n", "-q"); return Create();
-                    case "library": Parse(args, "-r", "-o", "--per-folder", "--skip", "--overwrite", "-n", "-q"); return Library();
-                    case "add": Parse(args, "-r", "-n", "-q"); return Add();
-                    case "replace": Parse(args, "-n", "-q"); return Replace();
+                    case "create": Parse(args, "-r", "-o", "--ext", "--skip", "--overwrite", "--keep-margin", "-n", "-q"); return Create();
+                    case "library": Parse(args, "-r", "-o", "--per-folder", "--skip", "--overwrite", "--keep-margin", "-n", "-q"); return Library();
+                    case "add": Parse(args, "-r", "--keep-margin", "-n", "-q"); return Add();
+                    case "replace": Parse(args, "--keep-margin", "-n", "-q"); return Replace();
                     case "list": Parse(args); return List();
                     default: throw new UsageException(App.T("unknown command: ", "comando desconhecido: ") + args[0]);
                 }
@@ -66,7 +66,7 @@ namespace Iconzinho
 
         static int Create()
         {
-            if (inputs.Any(i => IsIco(i) && File.Exists(i)))
+            if (inputs.Any(i => i.EndsWith(".ico", StringComparison.OrdinalIgnoreCase) && File.Exists(i)))
                 throw new UsageException(App.T("\"create\" reads images; for .ico files use \"library\" or \"add\"", "\"create\" lê imagens; para .ico use \"library\" ou \"add\""));
             if (output != null)
             {
@@ -89,7 +89,7 @@ namespace Iconzinho
                 job.OutDir = Path.GetDirectoryName(output);
                 if (!job.DryRun) Directory.CreateDirectory(job.OutDir);
             }
-            List<string> files = Expand(inputs, new[] { ".ico" });
+            List<string> files = Expand(inputs, IconExts);
             if (perFolder)
                 foreach (var g in files.GroupBy(Path.GetDirectoryName, StringComparer.OrdinalIgnoreCase)) Converter.CreateLibrary(g, job, null);
             else if (files.Count > 0) Converter.CreateLibrary(files, job, name);
@@ -101,7 +101,7 @@ namespace Iconzinho
             if (inputs.Count < 2) throw new UsageException(App.T("usage: iconz add LIBRARY.dll ICONS...", "uso: iconz add BIBLIOTECA.dll ÍCONES..."));
             string dll = inputs[0];
             if (!File.Exists(dll)) { Error(dll, NotFound); return Failed; }
-            List<string> files = Expand(inputs.Skip(1), new[] { ".ico" });
+            List<string> files = Expand(inputs.Skip(1), IconExts);
             // Um item que faltou não deve virar uma biblioteca incompleta em silêncio.
             if (errors > 0) return Failed;
             if (files.Count == 0) { Nothing(); return Ok; }
@@ -151,6 +151,7 @@ namespace Iconzinho
 
         static string DryNote { get { return App.T("(dry run, nothing written) ", "(simulação, nada foi gravado) "); } }
         static string NotFound { get { return App.T("not found", "não encontrado"); } }
+        static readonly string[] IconExts = { ".ico", ".icns" };
         static bool IsIco(string p) { return p.EndsWith(".ico", StringComparison.OrdinalIgnoreCase); }
 
         // ---------------------------------------------------------------- argumentos
@@ -171,6 +172,7 @@ namespace Iconzinho
                     case "-n": job.DryRun = true; break;
                     case "-q": quiet = true; break;
                     case "--per-folder": perFolder = true; break;
+                    case "--keep-margin": Loader.TrimMacMargin = false; break;
                     case "--skip": SetIfExists(IfExists.Skip); break;
                     case "--overwrite": SetIfExists(IfExists.Overwrite); break;
                     case "-o": output = Path.GetFullPath(Value(args, ref i)); break;
@@ -316,6 +318,7 @@ Options
   -o, --out PATH     create: folder for the icons; library: the .dll to write
       --ext LIST     create: only these formats, such as png,svg
       --per-folder   library: one .dll in each folder
+      --keep-margin  .icns: keeps the transparent margin of macOS icons
       --skip         keeps files that already exist
       --overwrite    replaces files that already exist
   -n, --dry-run      shows what would be done, without writing
@@ -344,6 +347,7 @@ Opções
   -o, --out CAMINHO   create: pasta dos ícones; library: a .dll a gravar
       --ext LISTA     create: só estes formatos, como png,svg
       --per-folder    library: uma .dll em cada pasta
+      --keep-margin   .icns: mantém a margem transparente dos ícones do macOS
       --skip          mantém os arquivos que já existem
       --overwrite     substitui os arquivos que já existem
   -n, --dry-run       mostra o que seria feito, sem gravar

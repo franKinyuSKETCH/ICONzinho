@@ -9,12 +9,12 @@ namespace Iconzinho
     /// <summary>O que o programa e o instalador compartilham: nomes, caminhos, chaves e idioma.</summary>
     static class App
     {
-        public const string Version = "1.5.0";
+        public const string Version = "1.6.0";
         // Versão do pacote do menu novo: só muda com o que está em menu/, para uma atualização comum
         // não pedir administrador à toa.
-        public const string MenuVersion = "1.5.0";
+        public const string MenuVersion = "1.6.0";
         public const string Author = "frankinyu_SKETCH";
-        public static readonly string[] Extensions = { ".png", ".jpg", ".jpeg", ".webp", ".svg", ".bmp", ".gif" };
+        public static readonly string[] Extensions = { ".png", ".jpg", ".jpeg", ".webp", ".svg", ".bmp", ".gif", ".icns" };
 
 #if TEST    // compilação de teste: registro e pastas à parte, não toca na instalação real
         public const string Name = "ICONzinhoTest";
@@ -33,6 +33,9 @@ namespace Iconzinho
         public const string LibraryVerbKey = Root + @"Software\Classes\SystemFileAssociations\.ico\shell\" + Name;
         public const string AddVerbKey = LibraryVerbKey + "Add";
         public const string ReplaceVerbKey = LibraryVerbKey + "Replace";
+        // No .icns a chave sem sufixo já é "Criar ícone", então as de biblioteca têm nome próprio.
+        const string IcnsShell = Root + @"Software\Classes\SystemFileAssociations\.icns\shell\" + Name;
+        public const string IcnsLibraryVerbKey = IcnsShell + "Library", IcnsAddVerbKey = IcnsShell + "Add", IcnsReplaceVerbKey = IcnsShell + "Replace";
 
         static readonly string Local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         public static readonly string InstallDir = Path.Combine(Local, "Programs", Name);

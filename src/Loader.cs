@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
@@ -22,7 +23,10 @@ namespace Iconzinho
         public string BaseName;   // nome sem o tamanho: "logo-32.png" -> "logo", "32.png" -> ""
         public string FileName { get { return System.IO.Path.GetFileNameWithoutExtension(Path); } }
         public string Dir { get { return System.IO.Path.GetDirectoryName(Path); } }
-        public bool HasSizeInName { get { return BaseName != FileName; } }
+        public Func<Bitmap> Embedded; // imagem de dentro de um .icns; o tamanho vem do próprio arquivo
+        public bool HasSizeInName { get { return Embedded != null || BaseName != FileName; } }
+        /// <summary>Nome do ícone que sai, sem a marca que separa os grupos de .icns.</summary>
+        public string Name { get { return Embedded != null ? FileName : BaseName; } }
     }
 
     static class Loader
@@ -31,8 +35,23 @@ namespace Iconzinho
         // ocuparia gigabytes, e o maior frame do ícone tem 256.
         const int MaxSide = 1024;
 
-        /// <summary>Só o tamanho e o nome, sem ler os pixels.</summary>
-        public static Source Probe(string path)
+        /// <summary>Recorta a margem padrão dos ícones do macOS ao ler um .icns (iconz --keep-margin desliga).</summary>
+        public static bool TrimMacMargin = true;
+
+        /// <summary>Só o tamanho e o nome, sem ler os pixels. Um .icns dá uma Source por tamanho.</summary>
+        public static IEnumerable<Source> Probe(string path)
+        {
+            if (System.IO.Path.GetExtension(path).Equals(".icns", StringComparison.OrdinalIgnoreCase))
+            {
+                List<Icns.Frame> frames = Icns.Read(File.ReadAllBytes(path));
+                // A marca no nome do grupo impede que se misture com "nome-32.png" da mesma pasta.
+                string group = System.IO.Path.GetFileNameWithoutExtension(path) + "\u0001icns";
+                return frames.Select(f => new Source { Path = path, Size = f.Size, Embedded = f.Make, BaseName = group }).ToList();
+            }
+            return new[] { ProbeImage(path) };
+        }
+
+        static Source ProbeImage(string path)
         {
             Source s = new Source { Path = path };
             s.BaseName = s.FileName;
@@ -57,6 +76,13 @@ namespace Iconzinho
         /// <summary>Lê os pixels para s.Image.</summary>
         public static void Decode(Source s)
         {
+            if (s.Embedded != null)
+            {
+                using (Bitmap b = s.Embedded()) s.Image = FloatImage.FromBitmap(b, MaxSide).PadToSquare();
+                FloatImage trimmed = TrimMacMargin ? s.Image.TrimMargin() : null;
+                if (trimmed != null) s.Image = trimmed;
+                return;
+            }
             byte[] data = File.ReadAllBytes(s.Path); // não trava o arquivo
             if (s.Vector)
             {
