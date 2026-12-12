@@ -75,3 +75,11 @@ Options: `-r` recurse, `-n` dry run, `--skip` skip existing, `--overwrite`, `-o`
 - 2026-11-28: 1.5.0 replace in library.
 - 2026-11-29: 1.6.0 macOS `.icns` with margin crop.
 - Shown in the PowerToys "Multi-Size Icon creator" suggestion (microsoft/PowerToys#24698) instead of opening a duplicate issue.
+## Session handoff (_ANDAMENTO.md) and AGENTS.md updates
+
+- Before ending a coding session (T3 Code or any coding agent), update _ANDAMENTO.md in the repo root so **Carmack** (technical tracking) and **Maíra** (macro Notion summary) stay in sync.
+- Rewrite this fixed header at the top of _ANDAMENTO.md every session:
+  - STATUS | ÚLTIMA SESSÃO (date + agent) | FEITO | TESTADO (how) | TRAVADO | PRÓXIMO PASSO | DECISÃO PRO FRANK
+- Below the header, keep a 1-line history per session (newest on top).
+- Update this AGENTS.md when the owner asks or after major structural changes (architecture, folder layout, stack, or build/release rules).
+- Keep _ANDAMENTO.md untracked via .gitignore so local progress notes never leak to public GitHub repos or PRs.

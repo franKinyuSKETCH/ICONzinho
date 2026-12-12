@@ -4,3 +4,6 @@ dist/
 # Windows e Google Drive
 desktop.ini
 Thumbs.db
+
+# Local session handoff (never push)
+_ANDAMENTO.md
