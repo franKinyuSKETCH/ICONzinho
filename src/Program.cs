@@ -33,14 +33,18 @@ namespace Iconzinho
                     case "--queue": return RunQueued(args[1], App.QueueDir, MakeIcons); // menu clássico
                     case "--queue-lib": return RunQueued(args[1], Path.Combine(App.QueueDir, "lib"), MakeLibrary);
                     case "--queue-add": return RunQueued(args[1], Path.Combine(App.QueueDir, "add"), ChooseAndAdd);
+                    case "--queue-extract": return RunQueued(args[1], Path.Combine(App.QueueDir, "extract"), ExtractIcons);
                     case "--replace": return ChooseAndReplace(args.Skip(1).ToList()); // menu clássico
                     case "--add-package": return MenuPackage.AddFromElevated(args[1], args[2]);
                     case "--stdin": return MakeIcons(ReadStdin()); // menu novo do Windows 11
                     case "--stdin-lib": return MakeLibrary(ReadStdin());
                     case "--stdin-add": return ChooseAndAdd(ReadStdin());
                     case "--stdin-replace": return ChooseAndReplace(ReadStdin());
+                    case "--stdin-extract": return ExtractIcons(ReadStdin());
                     case "--add": return AddToLibrary(Path.GetFullPath(args[1]), args.Skip(2).ToList());
-                    default: return args.All(IsIco) ? MakeLibrary(args) : MakeIcons(args); // arquivos arrastados
+                    default: // arquivos arrastados
+                        if (args.All(App.IsProgram)) return ExtractIcons(args);
+                        return args.All(IsIco) ? MakeLibrary(args) : MakeIcons(args);
                 }
             }
             catch (Exception ex) { return Fail(ex.Message); }
@@ -156,6 +160,19 @@ namespace Iconzinho
         static int MakeLibrary(List<string> paths)
         {
             return Run(App.T("The library was not created:", "A biblioteca não foi criada:") + "\n\n", job => Converter.CreateLibrary(paths, job, null));
+        }
+
+        static int ExtractIcons(List<string> paths)
+        {
+            return Run("", job =>
+            {
+                // Program Files e System32 não aceitam gravação sem administrador.
+                job.FallbackDir = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+                Converter.ExtractIcons(paths, job);
+                if (job.UsedFallback)
+                    Info(App.T("That folder is protected, so the icons were saved on the Desktop.",
+                               "Essa pasta é protegida, então os ícones foram salvos na Área de Trabalho."));
+            });
         }
 
         /// <summary>A biblioteca escolhida, ou null se cancelou.</summary>

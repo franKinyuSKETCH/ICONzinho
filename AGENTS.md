@@ -4,7 +4,7 @@ Context for AI coding agents working on this repo. User docs are in `README.md`;
 
 ## What it is
 
-Windows app that turns images into anti-aliased multi-size `.ico` files and packs `.ico` files into resource-only `.dll` icon libraries (for the "Change Icon" dialog of shortcuts and folders). Used from the right-click menu (classic and Windows 11 modern menu) and from the `iconz` command. Installer in Portuguese and English. Current version: 1.6.0 (2026-11-29). MIT. Author shown everywhere: `frankinyu_SKETCH`.
+Windows app that turns images into anti-aliased multi-size `.ico` files and packs `.ico` files into resource-only `.dll` icon libraries (for the "Change Icon" dialog of shortcuts and folders). It also extracts the icons of any `.exe`/`.dll` back to `.ico`. Used from the right-click menu (classic and Windows 11 modern menu) and from the `iconz` command. Installer in Portuguese and English. Current version: 1.7.0 (2026-12-17, not released yet). MIT. Author shown everywhere: `frankinyu_SKETCH`.
 
 Why it exists: common converters make the small sizes (16, 32) jagged. Compared against PNGs exported from Photoshop, Lanczos 3 was the closest match, so that is the filter used.
 
@@ -35,6 +35,7 @@ Why it exists: common converters make the small sizes (16, 32) jagged. Compared 
   - a duplicate image is skipped even under another name;
   - only `.dll` files created by ICONzinho are modified.
 - Replace: the user picks the library, types the 0-based index (the window reminds them it starts at 0) and sees the current and new icon side by side.
+- Extract (`IconExtractor.cs`): loads the PE with `LoadLibraryEx` as data file + image resource (never runs it), walks `RT_GROUP_ICON` with `EnumResourceNames` and rebuilds each group as an `.ico` byte by byte (`IconLibrary.FromGroup`, shared with library reading). Output index = the index shown in "Change Icon" and stored in shortcuts (named groups first, then IDs ascending, the order Windows enumerates). One icon gives `name.ico`; several go to a `name - icons` subfolder as `name N.ico`. Works on 32- and 64-bit files and on `.ocx/.cpl/.scr/.mun`. The GUI falls back to the Desktop when the source folder is not writable (System32, Program Files); the CLI does not, it errors and the user passes `-o`.
 - Modern menu: on `.ico` and `.icns` files the items live in their own "ICONzinho" submenu. Without it Windows grouped them under a blank-page icon.
 - Reading/writing `.lnk` shortcuts: use the `IShellLink` API, not WScript. WScript silently returns an empty icon for names containing the fullwidth colon `：`.
 
@@ -45,10 +46,13 @@ Why it exists: common converters make the small sizes (16, 32) jagged. Compared 
 | `iconz create` | Images to `.ico` |
 | `iconz library` | `.ico` files to a `.dll` library |
 | `iconz add` | Appends `.ico` files to the end of a library |
-| `iconz list` | Shows each icon's index and sizes |
+| `iconz list` | Shows each icon's index and sizes, in any `.exe`/`.dll` |
 | `iconz replace lib.dll 114 new.ico` | Replaces the icon at index 114 |
+| `iconz extract file.exe` | Icons of programs/libraries to `.ico` (`--index N` for one) |
 
-Options: `-r` recurse, `-n` dry run, `--skip` skip existing, `--overwrite`, `-o` output, `--keep-margin` (ICNS).
+Options: `-r` recurse, `-n` dry run, `--skip` skip existing, `--overwrite`, `-o` output, `--keep-margin` (ICNS), `--index` (extract).
+
+Menu verbs: classic `ICONzinhoExtract` on `SystemFileAssociations\.exe/.dll/.ocx/.cpl/.scr/.mun` (`--queue-extract`); modern menu CLSID `...a75c` (test `...a75d`) with `--stdin-extract`. Adding it bumped `MenuVersion` to 1.7.0, so this update asks for admin once if the modern menu is installed.
 
 ## Release flow
 
@@ -74,4 +78,5 @@ Options: `-r` recurse, `-n` dry run, `--skip` skip existing, `--overwrite`, `-o`
 - 2026-11-24: started as Png2Ico, became ICONzinho. 1.1.0 modern menu + MIT, first public release. 1.2.0 `.dll` libraries, 1.3.0 add to library, 1.3.1 own submenu, 1.4.0 `iconz` command (menu package version split from app version).
 - 2026-11-28: 1.5.0 replace in library.
 - 2026-11-29: 1.6.0 macOS `.icns` with margin crop.
+- 2026-12-17: 1.7.0 extract icons from `.exe`/`.dll` (menu, drag and drop, `iconz extract`), `iconz list` works on any PE.
 - Shown in the PowerToys "Multi-Size Icon creator" suggestion (microsoft/PowerToys#24698) instead of opening a duplicate issue.

@@ -111,6 +111,7 @@ namespace Iconzinho
             SetVerb(classic, App.IcnsLibraryVerbKey, App.LibraryText, "--queue-lib");
             SetVerb(classic, App.IcnsAddVerbKey, App.AddText, "--queue-add");
             SetVerb(classic, App.IcnsReplaceVerbKey, App.ReplaceText, "--replace", "Single");
+            foreach (string key in App.ExtractVerbKeys) SetVerb(classic, key, App.ExtractText, "--queue-extract");
 
             // É esta chave que faz o programa aparecer em Configurações > Aplicativos instalados.
             using (RegistryKey k = Registry.CurrentUser.CreateSubKey(App.UninstallKey))
@@ -333,12 +334,14 @@ namespace Iconzinho
                     "•  Images with different names become one icon each.\n\n" +
                     "•  Non-square images are fitted and centered, never stretched.\n\n" +
                     "•  Mac icons (.icns) can be converted to .ico or added to a library directly.\n\n" +
+                    "•  Right-click a program or library (.exe, .dll) to extract its icons as .ico.\n\n" +
                     "•  Select several .ico files to create an icon library (.dll) for the \"Change Icon\" window. You can also add to or replace icons in one you already have.",
                     "•  Uma arte por tamanho: selecione 512.png, 256.png, 48.png, 16.png… juntos e saia com um único ícone, com a sua arte em cada tamanho. O número deve ser o tamanho real da imagem.\n\n" +
                     "•  logo-32.png, logo-16.png… também funciona, e um logo.svg junto completa os tamanhos que faltarem.\n\n" +
                     "•  Imagens com nomes diferentes viram um ícone cada.\n\n" +
                     "•  Imagem não quadrada é encaixada e centralizada, sem esticar.\n\n" +
                     "•  Ícones do Mac (.icns) podem virar .ico ou entrar numa biblioteca direto.\n\n" +
+                    "•  Clique com o botão direito num programa ou biblioteca (.exe, .dll) para extrair os ícones em .ico.\n\n" +
                     "•  Selecione vários .ico para criar uma biblioteca de ícones (.dll) para a janela \"Alterar Ícone\". Também dá para adicionar ou substituir ícones numa que já existe.");
                 ok.Text = App.T("Close", "Fechar");
             }

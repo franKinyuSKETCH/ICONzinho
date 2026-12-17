@@ -17,6 +17,8 @@ namespace Iconzinho
         public string OutDir;                 // null: ao lado das imagens
         public IfExists IfExists = IfExists.Rename;
         public bool DryRun;
+        public string FallbackDir;            // extrair: onde gravar se a pasta do programa for protegida
+        public bool UsedFallback;
         public Action<string> Created = p => { };
         public Action<string> Skipped = p => { };
         public Action<string, string> Error = (path, message) => { };
@@ -308,6 +310,55 @@ namespace Iconzinho
                 return App.T("Icon " + index + " replaced.", "Ícone " + index + " substituído.");
             }
             catch (Exception ex) { job.Error(dll, ex.Message); return null; }
+        }
+
+        // ---------------------------------------------------------------- .exe/.dll -> .ico
+
+        /// <summary>
+        /// Os ícones de programas e bibliotecas, byte a byte, sem reamostrar. Um ícone só vira
+        /// "nome.ico" ao lado do arquivo; vários vão para a pasta "nome - ícones", como "nome 0.ico",
+        /// "nome 1.ico"..., com o mesmo número da janela "Alterar Ícone". index >= 0: só aquele.
+        /// </summary>
+        public static void ExtractIcons(IEnumerable<string> paths, Job job, int index = -1)
+        {
+            foreach (string p in paths.Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    List<byte[]> icos = IconExtractor.Read(p);
+                    if (icos.Count == 0) throw new InvalidDataException(App.T("this file has no icons", "este arquivo não tem ícones"));
+                    if (index >= icos.Count)
+                        throw new ArgumentOutOfRangeException(null, App.T("there is no icon " + index + "; the numbers go from 0 to " + (icos.Count - 1),
+                                                                          "não existe o ícone " + index + "; os números vão de 0 a " + (icos.Count - 1)));
+                    string name = Path.GetFileNameWithoutExtension(p), dir = Path.GetDirectoryName(p);
+                    if (job.OutDir == null && job.FallbackDir != null && !CanWrite(dir)) { dir = job.FallbackDir; job.UsedFallback = true; }
+                    if (job.OutDir == null && index < 0 && icos.Count > 1) dir = Path.Combine(dir, name + App.T(" - icons", " - ícones"));
+
+                    for (int i = 0; i < icos.Count; i++)
+                    {
+                        if (index >= 0 && i != index) continue;
+                        if (icos[i] == null) { job.Error(p, App.T("icon " + i + " is damaged", "o ícone " + i + " está estragado")); continue; }
+                        string dest = job.Destination(dir, icos.Count == 1 ? name : name + " " + i, ".ico");
+                        if (dest == null) continue;
+                        if (!job.DryRun)
+                        {
+                            Directory.CreateDirectory(Path.GetDirectoryName(dest));
+                            File.WriteAllBytes(dest, icos[i]);
+                            SHChangeNotify(0x00000002, 0x0005, dest, IntPtr.Zero); // SHCNE_CREATE, SHCNF_PATHW
+                        }
+                        job.Created(dest);
+                    }
+                }
+                catch (Exception ex) { job.Error(p, ex.Message); }
+            }
+        }
+
+        static bool CanWrite(string dir)
+        {
+            string probe = Path.Combine(dir, Guid.NewGuid().ToString("N") + ".tmp");
+            try { File.WriteAllBytes(probe, new byte[0]); File.Delete(probe); return true; }
+            catch (UnauthorizedAccessException) { return false; }
+            catch (IOException) { return false; }
         }
 
         static Exception NotOurs(string dll)

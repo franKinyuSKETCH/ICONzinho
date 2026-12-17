@@ -17,6 +17,7 @@ Select one or more images, right-click, choose **Create icon (.ico)**. The icon 
 - Scales down smoothly, without jagged edges.
 - Keeps transparency.
 - Joins several `.ico` files into an icon library (`.dll`).
+- Extracts the icons of programs and libraries (`.exe`, `.dll`) as `.ico`.
 - Never stretches: a non-square image is fitted and centered on a transparent square.
 - Never enlarges: an icon made from a 100×100 image has no 128 or 256.
 - Never overwrites: if `logo.ico` exists, it creates `logo (2).ico`.
@@ -85,6 +86,15 @@ Select several `.ico` files, right-click and choose **Create icon library (.dll)
 - If the DLL is in use, a copy of the old one may stay next to it with the `.old` extension, until the next time you add or replace icons.
 - If any file is not a valid `.ico`, nothing is created and the message says which one.
 
+#### Icons from programs and libraries
+
+Right-click a program or library (`.exe`, `.dll`, also `.ocx`, `.cpl`, `.scr` and `.mun`) and choose **Extract icons (.ico)**. You can also drop it onto `ICONzinho.exe`.
+
+- Icons are copied byte by byte, with all their sizes. Nothing is redrawn.
+- A file with one icon gives `name.ico` next to it. With several, they go into a `name - icons` folder, numbered from 0 in the same order as the *Change Icon* window (`shell32 4.ico` is the fifth icon).
+- If the folder is protected, like `C:\Windows\System32` or `Program Files`, the icons are saved on the Desktop.
+- The original file is only read, never changed.
+
 ### Command line
 
 The installer can enable the `iconz` command in the terminal (it adds the program folder to your user PATH; open a new terminal afterwards).
@@ -95,19 +105,21 @@ The installer can enable the `iconz` command in the terminal (it adds the progra
 | `iconz library FILES\|FOLDERS...` | `.ico` and `.icns` files to an icon library (`.dll`) |
 | `iconz add LIBRARY.dll FILES\|FOLDERS...` | Adds `.ico` files to the end of a library |
 | `iconz replace LIBRARY.dll NUMBER ICON.ico` | Replaces the icon in that position, counting from 0 |
-| `iconz list LIBRARY.dll` | Position and sizes of each icon |
+| `iconz extract FILES\|FOLDERS...` | Icons of programs and libraries (`.exe`, `.dll`) to `.ico` |
+| `iconz list FILE.dll\|FILE.exe` | Position and sizes of each icon, in any program or library |
 
 | Option | Where | What it does |
 |---|---|---|
-| `-r`, `--recursive` | create, library, add | Includes subfolders |
-| `-o`, `--out PATH` | create, library | Folder for the icons, or the `.dll` to write |
+| `-r`, `--recursive` | create, library, add, extract | Includes subfolders |
+| `-o`, `--out PATH` | create, library, extract | Folder for the icons, or the `.dll` to write |
 | `--ext png,svg` | create | Only these formats |
 | `--per-folder` | library | One `.dll` in each folder |
 | `--keep-margin` | all | Keeps the transparent margin of macOS icons (`.icns`) |
-| `--skip` | create, library | Keeps files that already exist |
-| `--overwrite` | create, library | Replaces files that already exist |
-| `-n`, `--dry-run` | create, library, add, replace | Shows what would be done, without writing |
-| `-q`, `--quiet` | create, library, add, replace | Shows only errors |
+| `--index NUMBER` | extract | Only the icon in that position, counting from 0 |
+| `--skip` | create, library, extract | Keeps files that already exist |
+| `--overwrite` | create, library, extract | Replaces files that already exist |
+| `-n`, `--dry-run` | create, library, add, replace, extract | Shows what would be done, without writing |
+| `-q`, `--quiet` | create, library, add, replace, extract | Shows only errors |
 
 ```
 iconz create "D:\Projects" -r -n          check first, without writing
@@ -116,9 +128,11 @@ iconz create *.svg -o icons
 iconz library icons -o my-icons.dll
 iconz add my-icons.dll new\*.ico
 iconz replace my-icons.dll 12 new.ico
+iconz list C:\Windows\System32\shell32.dll
+iconz extract C:\Windows\System32\shell32.dll --index 4 -o icons
 ```
 
-Without `--skip` or `--overwrite`, an existing name becomes `name (2)`. Exit code: 0 all good, 1 something failed, 2 wrong command.
+Without `--skip` or `--overwrite`, an existing name becomes `name (2)`. Without `-o`, `extract` writes next to the file, so for protected folders give it `-o`. Exit code: 0 all good, 1 something failed, 2 wrong command.
 
 ### Formats in detail
 
@@ -190,6 +204,7 @@ Selecione uma ou mais imagens, clique com o botão direito e escolha **Criar íc
 - Reduz com suavidade, sem serrilhado.
 - Mantém a transparência.
 - Junta vários `.ico` numa biblioteca de ícones (`.dll`).
+- Extrai os ícones de programas e bibliotecas (`.exe`, `.dll`) em `.ico`.
 - Nunca estica: imagem não quadrada é encaixada e centralizada num quadrado transparente.
 - Nunca amplia: um ícone feito de uma imagem 100×100 não tem 128 nem 256.
 - Nunca sobrescreve: se `logo.ico` já existe, cria `logo (2).ico`.
@@ -258,6 +273,15 @@ Selecione vários `.ico`, clique com o botão direito e escolha **Criar bibliote
 - Se a DLL estiver em uso, pode ficar ao lado uma cópia da antiga, com a extensão `.old`, até a próxima vez que você acrescentar ou substituir ícones.
 - Se algum arquivo não for um `.ico` válido, nada é criado e a mensagem diz qual é.
 
+#### Ícones de programas e bibliotecas
+
+Clique com o botão direito num programa ou biblioteca (`.exe`, `.dll`, e também `.ocx`, `.cpl`, `.scr` e `.mun`) e escolha **Extrair ícones (.ico)**. Também dá para arrastar o arquivo para cima do `ICONzinho.exe`.
+
+- Os ícones são copiados byte a byte, com todos os tamanhos. Nada é redesenhado.
+- Um arquivo com um ícone só gera `nome.ico` ao lado dele. Com vários, eles vão para uma pasta `nome - ícones`, numerados a partir do 0 na mesma ordem da janela *Alterar Ícone* (`shell32 4.ico` é o quinto ícone).
+- Se a pasta for protegida, como `C:\Windows\System32` ou `Arquivos de Programas`, os ícones são salvos na Área de Trabalho.
+- O arquivo original só é lido, nunca alterado.
+
 ### Linha de comando
 
 O instalador pode ativar o comando `iconz` no terminal (ele põe a pasta do programa no PATH do seu usuário; abra um terminal novo depois).
@@ -268,19 +292,21 @@ O instalador pode ativar o comando `iconz` no terminal (ele põe a pasta do prog
 | `iconz library ARQUIVOS\|PASTAS...` | `.ico` e `.icns` para uma biblioteca de ícones (`.dll`) |
 | `iconz add BIBLIOTECA.dll ARQUIVOS\|PASTAS...` | Adiciona `.ico` ao fim de uma biblioteca |
 | `iconz replace BIBLIOTECA.dll NÚMERO ÍCONE.ico` | Troca o ícone daquela posição, contando do 0 |
-| `iconz list BIBLIOTECA.dll` | Posição e tamanhos de cada ícone |
+| `iconz extract ARQUIVOS\|PASTAS...` | Ícones de programas e bibliotecas (`.exe`, `.dll`) para `.ico` |
+| `iconz list ARQUIVO.dll\|ARQUIVO.exe` | Posição e tamanhos de cada ícone, em qualquer programa ou biblioteca |
 
 | Opção | Onde | O que faz |
 |---|---|---|
-| `-r`, `--recursive` | create, library, add | Inclui as subpastas |
-| `-o`, `--out CAMINHO` | create, library | Pasta dos ícones, ou a `.dll` a gravar |
+| `-r`, `--recursive` | create, library, add, extract | Inclui as subpastas |
+| `-o`, `--out CAMINHO` | create, library, extract | Pasta dos ícones, ou a `.dll` a gravar |
 | `--ext png,svg` | create | Só estes formatos |
 | `--per-folder` | library | Uma `.dll` em cada pasta |
 | `--keep-margin` | todos | Mantém a margem transparente dos ícones do macOS (`.icns`) |
-| `--skip` | create, library | Mantém os arquivos que já existem |
-| `--overwrite` | create, library | Substitui os arquivos que já existem |
-| `-n`, `--dry-run` | create, library, add, replace | Mostra o que seria feito, sem gravar |
-| `-q`, `--quiet` | create, library, add, replace | Mostra só os erros |
+| `--index NÚMERO` | extract | Só o ícone daquela posição, contando do 0 |
+| `--skip` | create, library, extract | Mantém os arquivos que já existem |
+| `--overwrite` | create, library, extract | Substitui os arquivos que já existem |
+| `-n`, `--dry-run` | create, library, add, replace, extract | Mostra o que seria feito, sem gravar |
+| `-q`, `--quiet` | create, library, add, replace, extract | Mostra só os erros |
 
 ```
 iconz create "D:\Projetos" -r -n          confere antes, sem gravar
@@ -289,9 +315,11 @@ iconz create *.svg -o icones
 iconz library icones -o meus-icones.dll
 iconz add meus-icones.dll novos\*.ico
 iconz replace meus-icones.dll 12 novo.ico
+iconz list C:\Windows\System32\shell32.dll
+iconz extract C:\Windows\System32\shell32.dll --index 4 -o icones
 ```
 
-Sem `--skip` nem `--overwrite`, um nome que já existe vira `nome (2)`. Código de saída: 0 tudo certo, 1 algo falhou, 2 comando errado.
+Sem `--skip` nem `--overwrite`, um nome que já existe vira `nome (2)`. Sem `-o`, o `extract` grava ao lado do arquivo, então para pastas protegidas use `-o`. Código de saída: 0 tudo certo, 1 algo falhou, 2 comando errado.
 
 ### Formatos em detalhe
 

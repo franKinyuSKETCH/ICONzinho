@@ -23,10 +23,12 @@
 static const CLSID CLSID_Menu = { 0x7c1f9b52, 0x3e0d, 0x4a86, { 0x9b, 0x41, 0x5d, 0x2e, 0x8f, 0x60, 0xa7, 0x1d } };
 static const CLSID CLSID_Group = { 0x7c1f9b52, 0x3e0d, 0x4a86, { 0x9b, 0x41, 0x5d, 0x2e, 0x8f, 0x60, 0xa7, 0x2d } };
 static const CLSID CLSID_IcnsGroup = { 0x7c1f9b52, 0x3e0d, 0x4a86, { 0x9b, 0x41, 0x5d, 0x2e, 0x8f, 0x60, 0xa7, 0x4d } };
+static const CLSID CLSID_Extract = { 0x7c1f9b52, 0x3e0d, 0x4a86, { 0x9b, 0x41, 0x5d, 0x2e, 0x8f, 0x60, 0xa7, 0x5d } };
 #else
 static const CLSID CLSID_Menu = { 0x7c1f9b52, 0x3e0d, 0x4a86, { 0x9b, 0x41, 0x5d, 0x2e, 0x8f, 0x60, 0xa7, 0x1c } };
 static const CLSID CLSID_Group = { 0x7c1f9b52, 0x3e0d, 0x4a86, { 0x9b, 0x41, 0x5d, 0x2e, 0x8f, 0x60, 0xa7, 0x2c } };
 static const CLSID CLSID_IcnsGroup = { 0x7c1f9b52, 0x3e0d, 0x4a86, { 0x9b, 0x41, 0x5d, 0x2e, 0x8f, 0x60, 0xa7, 0x4c } };
+static const CLSID CLSID_Extract = { 0x7c1f9b52, 0x3e0d, 0x4a86, { 0x9b, 0x41, 0x5d, 0x2e, 0x8f, 0x60, 0xa7, 0x5c } };
 #endif
 
 static long g_refs = 0;
@@ -49,12 +51,14 @@ struct Action
 static const Action g_icoItems[] = { LIBRARY_ITEMS };
 static const Action g_icnsItems[] = { { GUID_NULL, CREATE_ICON }, LIBRARY_ITEMS };
 
-// Imagens têm um comando só; .ico e .icns têm um grupo cada. Com dois comandos soltos no manifesto,
-// o Windows cria o grupo por conta própria e mostra nele um ícone de folha em branco.
+// Imagens e programas (.exe, .dll) têm um comando só; .ico e .icns têm um grupo cada. Com dois
+// comandos soltos no manifesto, o Windows cria o grupo por conta própria e mostra nele um ícone de
+// folha em branco.
 static const Action g_actions[] = {
     { CLSID_Menu, CREATE_ICON },
     { CLSID_Group, APP_NAME, APP_NAME, nullptr, false, g_icoItems, ARRAYSIZE(g_icoItems) },
     { CLSID_IcnsGroup, APP_NAME, APP_NAME, nullptr, false, g_icnsItems, ARRAYSIZE(g_icnsItems) },
+    { CLSID_Extract, L"Extract icons (.ico)", L"Extrair ícones (.ico)", L"--stdin-extract", false, nullptr, 0 },
 };
 static const int ACTIONS = ARRAYSIZE(g_actions);
 
@@ -270,7 +274,7 @@ public:
     IFACEMETHODIMP LockServer(BOOL lock) { lock ? InterlockedIncrement(&g_refs) : InterlockedDecrement(&g_refs); return S_OK; }
 };
 
-static Factory g_factories[] = { Factory(g_actions[0]), Factory(g_actions[1]), Factory(g_actions[2]) };
+static Factory g_factories[] = { Factory(g_actions[0]), Factory(g_actions[1]), Factory(g_actions[2]), Factory(g_actions[3]) };
 
 extern "C" __declspec(dllexport) HRESULT STDAPICALLTYPE DllGetClassObject(REFCLSID clsid, REFIID iid, void** out)
 {
