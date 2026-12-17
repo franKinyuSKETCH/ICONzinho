@@ -71,22 +71,33 @@ namespace Iconzinho
                 };
 
                 List<byte[]> icos = new List<byte[]>();
-                for (int g = 0; g < groups; g++)
-                {
-                    byte[] d = resource(icons + g);
-                    List<Frame> frames = new List<Frame>();
-                    for (int i = 0, e = 6; i < BitConverter.ToUInt16(d, 4); i++, e += 14)
-                        frames.Add(new Frame
-                        {
-                            Width = d[e], Height = d[e + 1], Colors = d[e + 2],
-                            Planes = BitConverter.ToUInt16(d, e + 4), Bits = BitConverter.ToUInt16(d, e + 6),
-                            Data = resource(BitConverter.ToUInt16(d, e + 12) - 1)
-                        });
-                    icos.Add(ToIco(frames));
-                }
+                for (int g = 0; g < groups; g++) icos.Add(FromGroup(resource(icons + g), n => resource(n - 1)));
                 return icos.Count > 0 && Build(icos).SequenceEqual(dll) ? icos : null;
             }
             catch (Exception) { return null; } // não tem o nosso formato
+        }
+
+        /// <summary>
+        /// O .ico de um recurso de grupo de ícone (RT_GROUP_ICON). icon(n) devolve a imagem de número n,
+        /// ou null se ela faltar no arquivo; null se não sobrar nenhuma.
+        /// </summary>
+        public static byte[] FromGroup(byte[] group, Func<int, byte[]> icon)
+        {
+            int n = BitConverter.ToUInt16(group, 4);
+            if (BitConverter.ToUInt16(group, 2) != 1 || group.Length < 6 + 14 * n) throw Bad();
+            List<Frame> frames = new List<Frame>();
+            for (int i = 0, e = 6; i < n; i++, e += 14)
+            {
+                byte[] data = icon(BitConverter.ToUInt16(group, e + 12));
+                if (data == null || data.Length < 40) continue;
+                frames.Add(new Frame
+                {
+                    Width = group[e], Height = group[e + 1], Colors = group[e + 2],
+                    Planes = BitConverter.ToUInt16(group, e + 4), Bits = BitConverter.ToUInt16(group, e + 6),
+                    Data = data
+                });
+            }
+            return frames.Count > 0 ? ToIco(frames) : null;
         }
 
         /// <summary>O mesmo ícone sempre nos mesmos bytes, para reconhecer repetidos.</summary>

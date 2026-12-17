@@ -15,6 +15,7 @@ namespace Iconzinho
         class UsageException : Exception { public UsageException(string m) : base(m) { } }
 
         static bool recursive, perFolder, quiet;
+        static int index = -1;
         static string output;
         static string[] extensions = App.Extensions;
         static readonly List<string> inputs = new List<string>();
@@ -39,6 +40,7 @@ namespace Iconzinho
                     case "library": Parse(args, "-r", "-o", "--per-folder", "--skip", "--overwrite", "--keep-margin", "-n", "-q"); return Library();
                     case "add": Parse(args, "-r", "--keep-margin", "-n", "-q"); return Add();
                     case "replace": Parse(args, "--keep-margin", "-n", "-q"); return Replace();
+                    case "extract": Parse(args, "-r", "-o", "--index", "--skip", "--overwrite", "-n", "-q"); return Extract();
                     case "list": Parse(args); return List();
                     default: throw new UsageException(App.T("unknown command: ", "comando desconhecido: ") + args[0]);
                 }
@@ -122,15 +124,32 @@ namespace Iconzinho
             return errors == 0 ? Ok : Failed;
         }
 
+        static int Extract()
+        {
+            if (output != null)
+            {
+                if (File.Exists(output)) throw new UsageException(App.T("-o must be a folder: ", "-o precisa ser uma pasta: ") + output);
+                job.OutDir = output;
+                if (!job.DryRun) Directory.CreateDirectory(output);
+            }
+            Converter.ExtractIcons(Expand(inputs, App.ProgramExtensions), job, index);
+            return Summary();
+        }
+
+        /// <summary>Serve para qualquer .exe/.dll, não só para as bibliotecas do ICONzinho: só lê.</summary>
         static int List()
         {
-            if (inputs.Count != 1) throw new UsageException(App.T("usage: iconz list LIBRARY.dll", "uso: iconz list BIBLIOTECA.dll"));
+            if (inputs.Count != 1) throw new UsageException(App.T("usage: iconz list FILE.dll|FILE.exe", "uso: iconz list ARQUIVO.dll|ARQUIVO.exe"));
             if (!File.Exists(inputs[0])) { Error(inputs[0], NotFound); return Failed; }
-            List<byte[]> icos = IconLibrary.Read(File.ReadAllBytes(inputs[0]));
-            if (icos == null) { Error(inputs[0], App.T("not a library created by " + App.Name, "não é uma biblioteca criada pelo " + App.Name)); return Failed; }
+            if (!App.IsProgram(inputs[0])) { Error(inputs[0], App.T("unsupported format", "formato não suportado")); return Failed; }
+            List<byte[]> icos;
+            try { icos = IconExtractor.Read(Path.GetFullPath(inputs[0])); }
+            catch (Exception ex) { Error(inputs[0], ex.Message); return Failed; }
+            if (icos.Count == 0 && !quiet) Console.WriteLine(App.T("This file has no icons.", "Este arquivo não tem ícones."));
             for (int i = 0; i < icos.Count; i++)
             {
                 byte[] b = icos[i];
+                if (b == null) { Console.WriteLine(i.ToString().PadLeft(4) + "  " + App.T("(damaged)", "(estragado)")); continue; }
                 IEnumerable<int> sizes = Enumerable.Range(0, BitConverter.ToUInt16(b, 4)).Select(k => b[6 + 16 * k] == 0 ? 256 : (int)b[6 + 16 * k]);
                 Console.WriteLine(i.ToString().PadLeft(4) + "  " + string.Join(" ", sizes.Distinct().OrderByDescending(x => x)));
             }
@@ -176,6 +195,10 @@ namespace Iconzinho
                     case "--skip": SetIfExists(IfExists.Skip); break;
                     case "--overwrite": SetIfExists(IfExists.Overwrite); break;
                     case "-o": output = Path.GetFullPath(Value(args, ref i)); break;
+                    case "--index":
+                        if (!int.TryParse(Value(args, ref i), out index) || index < 0)
+                            throw new UsageException(App.T("--index needs a number from 0 up", "--index precisa de um número a partir de 0"));
+                        break;
                     case "--ext":
                         extensions = Value(args, ref i).Split(',').Select(e => "." + e.Trim().TrimStart('.').ToLowerInvariant()).ToArray();
                         foreach (string e in extensions)
@@ -311,12 +334,14 @@ namespace Iconzinho
   iconz library FILES|FOLDERS...           .ico files to an icon library (.dll)
   iconz add     LIBRARY.dll FILES|FOLDERS  adds .ico files to the end of a library
   iconz replace LIBRARY.dll NUMBER ICON    replaces the icon in that position (counting from 0)
-  iconz list    LIBRARY.dll                shows the position and sizes of each icon
+  iconz extract PROGRAMS|FOLDERS...        icons of .exe/.dll files to .ico
+  iconz list    FILE.dll|FILE.exe          shows the position and sizes of each icon
 
 Options
   -r, --recursive    includes subfolders
-  -o, --out PATH     create: folder for the icons; library: the .dll to write
+  -o, --out PATH     create/extract: folder for the icons; library: the .dll to write
       --ext LIST     create: only these formats, such as png,svg
+      --index N      extract: only the icon in that position (counting from 0)
       --per-folder   library: one .dll in each folder
       --keep-margin  .icns: keeps the transparent margin of macOS icons
       --skip         keeps files that already exist
@@ -333,19 +358,23 @@ Examples
   iconz create *.svg -o icons
   iconz library icons -o my-icons.dll
   iconz add my-icons.dll new\*.ico
-  iconz replace my-icons.dll 12 new.ico",
+  iconz replace my-icons.dll 12 new.ico
+  iconz list C:\Windows\System32\shell32.dll
+  iconz extract C:\Windows\System32\shell32.dll --index 4 -o icons",
 @"iconz - " + App.Name + " " + App.Version + @" na linha de comando
 
   iconz create  ARQUIVOS|PASTAS...              imagens para .ico
   iconz library ARQUIVOS|PASTAS...              .ico para uma biblioteca de ícones (.dll)
   iconz add     BIBLIOTECA.dll ARQUIVOS|PASTAS  adiciona .ico ao fim de uma biblioteca
   iconz replace BIBLIOTECA.dll NÚMERO ÍCONE     troca o ícone daquela posição (contando do 0)
-  iconz list    BIBLIOTECA.dll                  mostra a posição e os tamanhos de cada ícone
+  iconz extract PROGRAMAS|PASTAS...             ícones de arquivos .exe/.dll para .ico
+  iconz list    ARQUIVO.dll|ARQUIVO.exe         mostra a posição e os tamanhos de cada ícone
 
 Opções
   -r, --recursive     inclui as subpastas
-  -o, --out CAMINHO   create: pasta dos ícones; library: a .dll a gravar
+  -o, --out CAMINHO   create/extract: pasta dos ícones; library: a .dll a gravar
       --ext LISTA     create: só estes formatos, como png,svg
+      --index N       extract: só o ícone daquela posição (contando do 0)
       --per-folder    library: uma .dll em cada pasta
       --keep-margin   .icns: mantém a margem transparente dos ícones do macOS
       --skip          mantém os arquivos que já existem
@@ -362,7 +391,9 @@ Exemplos
   iconz create *.svg -o icones
   iconz library icones -o meus-icones.dll
   iconz add meus-icones.dll novos\*.ico
-  iconz replace meus-icones.dll 12 novo.ico");
+  iconz replace meus-icones.dll 12 novo.ico
+  iconz list C:\Windows\System32\shell32.dll
+  iconz extract C:\Windows\System32\shell32.dll --index 4 -o icones");
         }
     }
 }

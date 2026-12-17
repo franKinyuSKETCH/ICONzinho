@@ -9,12 +9,14 @@ namespace Iconzinho
     /// <summary>O que o programa e o instalador compartilham: nomes, caminhos, chaves e idioma.</summary>
     static class App
     {
-        public const string Version = "1.6.0";
+        public const string Version = "1.7.0";
         // Versão do pacote do menu novo: só muda com o que está em menu/, para uma atualização comum
         // não pedir administrador à toa.
-        public const string MenuVersion = "1.6.0";
+        public const string MenuVersion = "1.7.0";
         public const string Author = "frankinyu_SKETCH";
         public static readonly string[] Extensions = { ".png", ".jpg", ".jpeg", ".webp", ".svg", ".bmp", ".gif", ".icns" };
+        // Programas e bibliotecas de onde dá para tirar os ícones. Igual ao AppxManifest.xml.
+        public static readonly string[] ProgramExtensions = { ".exe", ".dll", ".ocx", ".cpl", ".scr", ".mun" };
 
 #if TEST    // compilação de teste: registro e pastas à parte, não toca na instalação real
         public const string Name = "ICONzinhoTest";
@@ -36,6 +38,8 @@ namespace Iconzinho
         // No .icns a chave sem sufixo já é "Criar ícone", então as de biblioteca têm nome próprio.
         const string IcnsShell = Root + @"Software\Classes\SystemFileAssociations\.icns\shell\" + Name;
         public const string IcnsLibraryVerbKey = IcnsShell + "Library", IcnsAddVerbKey = IcnsShell + "Add", IcnsReplaceVerbKey = IcnsShell + "Replace";
+        public static readonly string[] ExtractVerbKeys = ProgramExtensions.Select(
+            e => Root + @"Software\Classes\SystemFileAssociations\" + e + @"\shell\" + Name + "Extract").ToArray();
 
         static readonly string Local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         public static readonly string InstallDir = Path.Combine(Local, "Programs", Name);
@@ -56,6 +60,13 @@ namespace Iconzinho
         public static string AddText { get { return T("Add to icon library...", "Adicionar à biblioteca de ícones..."); } }
 
         public static string ReplaceText { get { return T("Replace in icon library...", "Substituir na biblioteca de ícones..."); } }
+
+        public static string ExtractText { get { return T("Extract icons (.ico)", "Extrair ícones (.ico)"); } }
+
+        public static bool IsProgram(string path)
+        {
+            return ProgramExtensions.Contains(Path.GetExtension(path).ToLowerInvariant());
+        }
 
         static string SavedLanguage()
         {

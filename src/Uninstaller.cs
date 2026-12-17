@@ -20,6 +20,7 @@ namespace Iconzinho
             Registry.CurrentUser.DeleteSubKeyTree(App.AddVerbKey, false);
             Registry.CurrentUser.DeleteSubKeyTree(App.ReplaceVerbKey, false);
             foreach (string key in new[] { App.IcnsLibraryVerbKey, App.IcnsAddVerbKey, App.IcnsReplaceVerbKey }) Registry.CurrentUser.DeleteSubKeyTree(key, false);
+            foreach (string key in App.ExtractVerbKeys) Registry.CurrentUser.DeleteSubKeyTree(key, false);
             Registry.CurrentUser.DeleteSubKeyTree(App.UninstallKey, false);
             Registry.CurrentUser.DeleteSubKeyTree(App.SettingsKey, false);
             SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero); // SHCNE_ASSOCCHANGED

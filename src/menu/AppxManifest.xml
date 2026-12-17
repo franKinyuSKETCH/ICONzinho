@@ -30,6 +30,7 @@
               <com:Class Id="7c1f9b52-3e0d-4a86-9b41-5d2e8f60a71c" Path="IconzinhoMenu.dll" ThreadingModel="STA"/>
               <com:Class Id="7c1f9b52-3e0d-4a86-9b41-5d2e8f60a72c" Path="IconzinhoMenu.dll" ThreadingModel="STA"/>
               <com:Class Id="7c1f9b52-3e0d-4a86-9b41-5d2e8f60a74c" Path="IconzinhoMenu.dll" ThreadingModel="STA"/>
+              <com:Class Id="7c1f9b52-3e0d-4a86-9b41-5d2e8f60a75c" Path="IconzinhoMenu.dll" ThreadingModel="STA"/>
             </com:SurrogateServer>
           </com:ComServer>
         </com:Extension>
@@ -44,6 +45,12 @@
             <desktop4:ItemType Type=".gif"><desktop4:Verb Id="ICONzinho" Clsid="7c1f9b52-3e0d-4a86-9b41-5d2e8f60a71c"/></desktop4:ItemType>
             <desktop4:ItemType Type=".ico"><desktop4:Verb Id="ICONzinhoGroup" Clsid="7c1f9b52-3e0d-4a86-9b41-5d2e8f60a72c"/></desktop4:ItemType>
             <desktop4:ItemType Type=".icns"><desktop4:Verb Id="ICONzinhoIcns" Clsid="7c1f9b52-3e0d-4a86-9b41-5d2e8f60a74c"/></desktop4:ItemType>
+            <desktop4:ItemType Type=".exe"><desktop4:Verb Id="ICONzinhoExtract" Clsid="7c1f9b52-3e0d-4a86-9b41-5d2e8f60a75c"/></desktop4:ItemType>
+            <desktop4:ItemType Type=".dll"><desktop4:Verb Id="ICONzinhoExtract" Clsid="7c1f9b52-3e0d-4a86-9b41-5d2e8f60a75c"/></desktop4:ItemType>
+            <desktop4:ItemType Type=".ocx"><desktop4:Verb Id="ICONzinhoExtract" Clsid="7c1f9b52-3e0d-4a86-9b41-5d2e8f60a75c"/></desktop4:ItemType>
+            <desktop4:ItemType Type=".cpl"><desktop4:Verb Id="ICONzinhoExtract" Clsid="7c1f9b52-3e0d-4a86-9b41-5d2e8f60a75c"/></desktop4:ItemType>
+            <desktop4:ItemType Type=".scr"><desktop4:Verb Id="ICONzinhoExtract" Clsid="7c1f9b52-3e0d-4a86-9b41-5d2e8f60a75c"/></desktop4:ItemType>
+            <desktop4:ItemType Type=".mun"><desktop4:Verb Id="ICONzinhoExtract" Clsid="7c1f9b52-3e0d-4a86-9b41-5d2e8f60a75c"/></desktop4:ItemType>
           </desktop4:FileExplorerContextMenus>
         </desktop4:Extension>
       </Extensions>
