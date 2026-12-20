@@ -9,10 +9,10 @@ namespace Iconzinho
     /// <summary>O que o programa e o instalador compartilham: nomes, caminhos, chaves e idioma.</summary>
     static class App
     {
-        public const string Version = "1.7.0";
+        public const string Version = "1.7.1";
         // Versão do pacote do menu novo: só muda com o que está em menu/, para uma atualização comum
         // não pedir administrador à toa.
-        public const string MenuVersion = "1.7.0";
+        public const string MenuVersion = "1.7.1";
         public const string Author = "frankinyu_SKETCH";
         public static readonly string[] Extensions = { ".png", ".jpg", ".jpeg", ".webp", ".svg", ".bmp", ".gif", ".icns" };
         // Programas e bibliotecas de onde dá para tirar os ícones. Igual ao AppxManifest.xml.

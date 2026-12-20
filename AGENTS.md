@@ -4,7 +4,7 @@ Context for AI coding agents working on this repo. User docs are in `README.md`;
 
 ## What it is
 
-Windows app that turns images into anti-aliased multi-size `.ico` files and packs `.ico` files into resource-only `.dll` icon libraries (for the "Change Icon" dialog of shortcuts and folders). It also extracts the icons of any `.exe`/`.dll` back to `.ico`. Used from the right-click menu (classic and Windows 11 modern menu) and from the `iconz` command. Installer in Portuguese and English. Current version: 1.7.0 (2026-12-17, not released yet). MIT. Author shown everywhere: `frankinyu_SKETCH`.
+Windows app that turns images into anti-aliased multi-size `.ico` files and packs `.ico` files into resource-only `.dll` icon libraries (for the "Change Icon" dialog of shortcuts and folders). It also extracts the icons of any `.exe`/`.dll` back to `.ico`. Used from the right-click menu (classic and Windows 11 modern menu) and from the `iconz` command. Installer in Portuguese and English. Current version: 1.7.1 (2026-12-20). MIT. Author shown everywhere: `frankinyu_SKETCH`.
 
 Why it exists: common converters make the small sizes (16, 32) jagged. Compared against PNGs exported from Photoshop, Lanczos 3 was the closest match, so that is the filter used.
 
@@ -79,4 +79,5 @@ Menu verbs: classic `ICONzinhoExtract` on `SystemFileAssociations\.exe/.dll/.ocx
 - 2026-11-28: 1.5.0 replace in library.
 - 2026-11-29: 1.6.0 macOS `.icns` with margin crop.
 - 2026-12-17: 1.7.0 extract icons from `.exe`/`.dll` (menu, drag and drop, `iconz extract`), `iconz list` works on any PE.
+- 2026-12-20: 1.7.1 new app icon, redrawn per size (gear only from 64 px up). `MenuVersion` bumped to 1.7.1 because the logos in `src/menu/` changed, so it asks for admin once. Vector sources are kept outside the repo.
 - Shown in the PowerToys "Multi-Size Icon creator" suggestion (microsoft/PowerToys#24698) instead of opening a duplicate issue.
